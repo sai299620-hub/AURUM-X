@@ -1,0 +1,45 @@
+{% from "ui_icons.html" import icon %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURUM X · Paper Trading</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='aurum-x-icon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='aurum-x-icon.png') }}"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='glass-ui.css', v='ax-receipt-20261222') }}">
+<style>
+/* The same-document filter reference is deliberate, including on Safari. */
+body.obsidian-theme :is(.ax-wordmark,.ax-dashboard-wordmark){filter:url(#ax-clear-wordmark) drop-shadow(0 2px 3px #0008)}
+body.obsidian-theme.day-mode :is(.ax-wordmark,.ax-dashboard-wordmark){filter:url(#ax-clear-wordmark) drop-shadow(0 1px 1px #34383c) drop-shadow(0 2px 3px #34383c80)}
+</style>
+</head><body class="cg-{{ request.endpoint }} obsidian-theme">
+<script src="{{ url_for('static', filename='theme-mode.js') }}"></script>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+  <defs>
+    <filter id="ax-clear-wordmark" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2126 .7152 .0722 0 0"/>
+      <feComponentTransfer result="axAlpha"><feFuncA type="table" tableValues="0 0 0 0 .05 .45 .85 1 1 1 1 1 1 1 1 1 1"/></feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="axAlpha" operator="in"/>
+    </filter>
+  </defs>
+</svg>
+<header class="top"><a class="brand" href="{{ url_for('dashboard') if session.get('uid') else url_for('login') }}"><img class="ax-brand-icon" src="{{ url_for('static', filename='aurum-x-icon.png') }}" width="38" height="38" alt=""><span class="ax-brand-name">AURUM <b>X</b></span></a>
+<div class="ticker"><span>XAU/USD <b id="topGold">—</b></span><span>BTC/USD <b id="topBtc">—</b></span><span>ETH/USD <b id="topEth">—</b></span></div>
+<div class="topright"><span class="demo-pill">PAPER TRADING</span>{% if session.get('uid') %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Log out</button></form>{% endif %}</div></header>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flashes">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+<main>{% block content %}{% endblock %}</main>
+{% if session.get('uid') %}
+<nav class="bottom-nav" aria-label="Main navigation">
+    <a class="nav-home {{ 'active' if request.path == url_for('dashboard') else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">{{ icon('home', 23) if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about'] else '⌂' }}</span><small>Home</small></a>
+    <a class="nav-trade {{ 'active' if request.path == url_for('trade') else '' }}" href="{{ url_for('trade') }}"><span class="nav-icon">{{ icon('trade', 23) if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about'] else '⌁' }}</span><small>Trade</small></a>
+    <a class="nav-wallet {{ 'active' if request.path == url_for('wallet') else '' }}" href="{{ url_for('wallet') }}"><span class="nav-icon">{{ icon('wallet', 23) if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about'] else '＄' }}</span><small>Wallet <b id="chatUnread" class="nav-unread" hidden>0</b></small></a>
+    <a class="nav-me {{ 'active' if request.path == url_for('me') else '' }}" href="{{ url_for('me') }}"><span class="nav-icon">{{ icon('user', 23) if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about'] else '♙' }}</span><small>Me</small></a>
+</nav>
+{% endif %}
+<script>
+// Persist language preferences on this browser. Theme mode is handled by theme-mode.js.
+(function(){const lang=localStorage.getItem('gtp-language')||'en';document.documentElement.lang=lang;})();
+async function pollChat(){try{const r=await fetch('/api/chat/unread',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const b=document.getElementById('chatUnread');if(b){b.textContent=j.unread;b.hidden=!j.unread;}if(j.unread && 'Notification' in window && Notification.permission==='granted'){const last=Number(sessionStorage.getItem('gtp-last-unread')||0);if(j.unread>last){new Notification('AURUM X',{body:'You have a new customer service message.'});}sessionStorage.setItem('gtp-last-unread',j.unread);}}catch(e){}}
+if(document.getElementById('chatUnread')){pollChat();setInterval(pollChat,5000);}
+
+async function tick(){try{for(const [s,id] of [['XAUUSD','topGold'],['BTCUSD','topBtc'],['ETHUSD','topEth']]){let r=await fetch('/api/market?symbol='+s+'&tf=60');if(r.ok){let j=await r.json();document.getElementById(id).textContent=Number(j.price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}}}catch(e){}}
+if(document.querySelector('.bottom-nav') && document.getElementById('topGold')){tick();setInterval(tick,5000);}
+document.querySelectorAll('.chat-compose-media').forEach(form=>{const f=form.querySelector('input[type=file]');const status=document.createElement('small');status.setAttribute('role','status');form.append(status);f.addEventListener('change',()=>{status.textContent=f.files.length?f.files[0].name:'';});form.addEventListener('submit',e=>{if(f.files.length && f.files[0].size>5*1024*1024){e.preventDefault();status.textContent='Maximum image size: 5 MB';}});});
+</script>{% block scripts %}{% endblock %}{% if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about','login','register'] %}<script src="{{ url_for('static', filename='crystal-motion.js') }}"></script>{% endif %}</body></html>

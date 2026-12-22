@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% from "ui_icons.html" import icon %}{% block content %}
+<div class="cg-profile">
+  <section class="profile-hero ax-profile-card">
+    <div class="ax-profile-brand">
+      <img class="ax-wordmark" src="{{ url_for('static', filename='aurum-x-wordmark.png') }}" width="465" height="222" alt="AURUM X · Precision · Trust · Excellence">
+    </div>
+    <div class="ax-profile-details">
+    <div class="cg-avatar-wrap" data-uid="{{ u.mm_uid or u.id }}">
+      <div class="profile-avatar" id="profileAvatar"><span id="avatarInitial">{{ (u.display_name or u.username)[:1]|upper }}</span><img id="avatarPhoto" alt="Your profile photo" hidden></div>
+      <label class="avatar-pick" for="avatarFile" title="Choose profile photo">{{ icon('camera', 19) }}<span class="cg-sr">Choose profile photo</span></label>
+      <input class="cg-sr" id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp">
+    </div>
+    <h1>{{ u.display_name or u.username }}</h1>
+    <p class="muted">UID {{ u.mm_uid or "—" }}</p>
+    <span class="member-chip">{{ u.membership_level or 'Standard' }} Member</span>
+    <div class="avatar-note"><small id="avatarStatus" role="status">Photo saved on this browser only.</small><button type="button" id="avatarRemove" class="avatar-remove" hidden>Remove photo</button></div>
+    </div>
+  </section>
+  <section class="panel"><h2>Profile settings</h2>
+    <form method="post" action="{{ url_for('update_profile') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="displayName">Display name</label><input id="displayName" name="display_name" minlength="2" maxlength="40" value="{{ u.display_name or u.username }}" required><button class="primary full" type="submit">Save profile</button></form>
+    <p class="muted tiny">Your unique UID is assigned automatically and cannot be shared with another account.</p>
+  </section>
+  <section class="panel profile-panel"><h2>Account</h2>
+    <a class="profile-row" href="{{ url_for('kyc') }}"><span class="profile-icon">{{ icon('shield') }}</span><span><b>KYC verification</b><small>Demo account review · {{ kyc.status|title if kyc else 'Not submitted' }}</small></span><i>{{ icon('arrow',18) }}</i></a>
+    <div class="profile-row"><span class="profile-icon">{{ icon('user') }}</span><span><b>Username</b><small>{{ u.username }}</small></span></div>
+    <div class="profile-row"><span class="profile-icon">{{ icon('status') }}</span><span><b>Account status</b><small>{{ 'Active' if u.active else 'Disabled' }}</small></span></div>
+  </section>
+  <section class="panel profile-panel" id="password"><h2>Security</h2>
+    <details class="cg-security"><summary class="profile-row"><span class="profile-icon">{{ icon('lock') }}</span><span><b>Change PIN / Password</b><small>Manage your 6-digit PIN</small></span><i>{{ icon('arrow',18) }}</i></summary>
+    <form method="post" action="{{ url_for('change_password') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><label for="oldPin">Current 6-digit PIN</label><input id="oldPin" name="old_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><label for="newPin">New 6-digit PIN</label><input id="newPin" name="new_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><label for="confirmPin">Confirm new PIN</label><input id="confirmPin" name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button class="primary full">Change PIN</button></form></details>
+    <div class="profile-row"><span class="profile-icon">{{ icon('link') }}</span><span><b>Linked accounts</b><small>Google and Apple ID · Coming soon</small></span></div>
+  </section>
+  <section class="panel profile-panel"><h2>Preferences</h2>
+    <div class="preference-row"><span class="profile-icon">{{ icon('language') }}</span><label for="languageChoice">Language</label><select id="languageChoice"><option value="en">English</option><option value="my">မြန်မာ</option><option value="zh">中文</option></select></div>
+    <div class="preference-row cg-theme-pref">
+      <span class="profile-icon" aria-hidden="true">{{ icon('moon') }}</span>
+      <fieldset class="cg-theme-field">
+        <legend>Appearance</legend>
+        <div class="cg-theme-switch">
+          <label class="cg-theme-choice"><input type="radio" name="cg-theme-mode" value="day" class="cg-sr"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg></span><small>Day</small></label>
+          <label class="cg-theme-choice"><input type="radio" name="cg-theme-mode" value="twilight" class="cg-sr"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 17h18M5 21h14M7 14a5 5 0 0 1 10 0M12 3v3M4 7l2 2m14-2-2 2"/></svg></span><small>Twilight</small></label>
+          <label class="cg-theme-choice"><input type="radio" name="cg-theme-mode" value="night" class="cg-sr" checked><span aria-hidden="true">{{ icon('moon',22) }}</span><small>Night</small></label>
+        </div>
+        <small class="cg-theme-mode-name" id="cgThemeModeName" aria-live="polite">Obsidian Silver</small>
+      </fieldset>
+    </div>
+    <p class="muted tiny">Language preference is saved on this device. Some application content may remain in its original language until translated.</p>
+  </section>
+  <section class="panel profile-panel"><h2>Support</h2>
+    <button type="button" class="profile-row cg-notify" id="enableNotifications"><span class="profile-icon">{{ icon('bell') }}</span><span><b>Message notifications</b><small id="notificationStatus">Enable chat alerts while this site is open.</small></span><i>{{ icon('arrow',18) }}</i></button>
+    <a class="profile-row" href="{{ url_for('wallet') }}#wallet-chat"><span class="profile-icon">{{ icon('chat') }}</span><span><b>Customer Service</b><small>Paper-trading help</small></span><i>{{ icon('arrow',18) }}</i></a>
+    <a class="profile-row" href="{{ url_for('about') }}"><span class="profile-icon">{{ icon('info') }}</span><span><b>About AURUM X</b><small>Platform &amp; market information</small></span><i>{{ icon('arrow',18) }}</i></a>
+  </section>
+  <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="cg-logout full" type="submit">{{ icon('logout',20) }} Log out</button></form>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const lang=document.getElementById('languageChoice');lang.value=localStorage.getItem('gtp-language')||'en';lang.addEventListener('change',()=>{localStorage.setItem('gtp-language',lang.value);document.documentElement.lang=lang.value;});
+
+const notifyBtn=document.getElementById('enableNotifications');const notifyStatus=document.getElementById('notificationStatus');
+if(!('Notification' in window)||!window.isSecureContext){notifyStatus.textContent='Notifications require a supported secure browser connection.';notifyBtn.disabled=true;}else if(Notification.permission==='granted'){notifyStatus.textContent='Notifications are enabled.';}else{notifyBtn.addEventListener('click',async()=>{try{const result=await Notification.requestPermission();notifyStatus.textContent=result==='granted'?'Notifications are enabled.':'Notifications were not enabled. Check browser site permissions.';}catch(e){notifyStatus.textContent='Notifications could not be enabled.';}});}
+(()=>{const wrap=document.querySelector('.cg-avatar-wrap'),key='cg-avatar:'+wrap.dataset.uid,file=document.getElementById('avatarFile'),photo=document.getElementById('avatarPhoto'),initial=document.getElementById('avatarInitial'),status=document.getElementById('avatarStatus'),remove=document.getElementById('avatarRemove');
+function show(src){photo.hidden=!src;initial.hidden=!!src;remove.hidden=!src;if(src)photo.src=src;else photo.removeAttribute('src');}
+try{show(localStorage.getItem(key));}catch(e){}
+file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024){status.textContent='Choose a JPG, PNG or WEBP up to 5 MB.';file.value='';return;}
+const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{let c=document.createElement('canvas');c.width=c.height=320;const d=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,320,320);const src=c.toDataURL('image/jpeg',.85);localStorage.setItem(key,src);show(src);status.textContent='Photo saved on this browser only.';}catch(e){status.textContent='Photo could not be saved on this browser.';}finally{URL.revokeObjectURL(url);file.value='';}};img.onerror=()=>{URL.revokeObjectURL(url);status.textContent='This image could not be opened.';file.value='';};img.src=url;});
+remove.addEventListener('click',()=>{try{localStorage.removeItem(key);show(null);status.textContent='Photo removed.';}catch(e){status.textContent='Photo could not be removed.';}});
+})();
+</script>{% endblock %}

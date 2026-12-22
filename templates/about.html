@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero"><div><div class="eyebrow">ABOUT THE PLATFORM</div><h1>About AURUM X</h1><p class="muted">Explore gold markets in a simulated trading environment.</p></div><span class="demo-pill">PAPER TRADING</span></div>
+<section class="panel">
+<div class="ax-about-brand"><img class="ax-wordmark" src="{{ url_for('static', filename='aurum-x-wordmark.png') }}" width="465" height="222" alt="AURUM X · Paper Trading"></div>
+<h2>What is AURUM X?</h2>
+<p>AURUM X is an independent demo platform for exploring market movements and practicing with simulated trades and virtual balances. It is not a brokerage, exchange, or affiliated trading service.</p>
+<h3>Gold market education</h3>
+<p>Use the market chart to observe price movements and explore how international spot and futures markets may influence local gold market sentiment.</p>
+<h3>Paper trading</h3>
+<p>Practice choosing a direction, a duration and an amount in a simulated environment. Paper-trading results are based on the platform’s simulated price feed, not executable exchange quotes.</p>
+<h3>Virtual wallet</h3>
+<p>All displayed balances and wallet requests are virtual and have no cash value. No real deposits, withdrawals or investment execution take place.</p>
+<h3>Customer support</h3>
+<p>Contact the demo support team for questions about platform features. Never share banking PINs, passwords or payment details.</p>
+<p class="muted tiny">For educational use only. Simulated results do not represent actual investment performance.</p>
+</section>
+{% endblock %}

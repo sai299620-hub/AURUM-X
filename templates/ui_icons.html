@@ -1,0 +1,24 @@
+{% macro icon(name, size=22) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'home' %}<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
+{%- elif name == 'trade' %}<path d="M3 4v16h18M6 15l4-4 4 3 6-8m-5 0h5v5"/>
+{%- elif name == 'wallet' %}<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h15m3 4h-5a2 2 0 0 0 0 4h5"/><circle cx="16" cy="15" r=".4"/>
+{%- elif name == 'user' %}<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+{%- elif name == 'camera' %}<rect x="3" y="6" width="18" height="15" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="4"/>
+{%- elif name == 'shield' %}<path d="m12 3 8 3v6c0 5-5 8-8 10-3-2-8-5-8-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>
+{%- elif name == 'status' %}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+{%- elif name == 'lock' %}<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+{%- elif name == 'language' %}<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+{%- elif name == 'moon' %}<path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5z"/>
+{%- elif name == 'bell' %}<path d="M5 18h14l-2-3V9A5 5 0 0 0 7 9v6zm5 3h4"/>
+{%- elif name == 'chat' %}<path d="M3 4h18v13H9l-6 4z"/><path d="M7 9h10m-10 4h7"/>
+{%- elif name == 'info' %}<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+{%- elif name == 'arrow' %}<path d="m9 6 6 6-6 6"/>
+{%- elif name == 'back' %}<path d="m14 5-7 7 7 7m-7-7h14"/>
+{%- elif name == 'attach' %}<path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8a6 6 0 0 1 9 9l-7 7"/>
+{%- elif name == 'send' %}<path d="m3 3 18 9-18 9 4-9zm4 9h14"/>
+{%- elif name == 'logout' %}<path d="M11 4H4v16h7m4-12 4 4-4 4m-8-4h12"/>
+{%- elif name == 'link' %}<path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-6-6l-2 2m2 5a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 6 6l2-2"/>
+{%- endif %}
+</svg>
+{%- endmacro %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero">
+  <div>
+    <div class="eyebrow">CUSTOMER VERIFICATION</div>
+    <h1>KYC verification</h1>
+    <p class="muted">Trading access is enabled only after admin review.</p>
+  </div>
+  <span class="status-chip">{{ kyc.status|upper if kyc else 'NOT SUBMITTED' }}</span>
+</div>
+
+<section class="panel">
+  <div class="warning-box">
+    Upload only your own genuine, valid identity document. Fake, altered or borrowed documents are not accepted.
+    This simulated platform stores uploaded images on the server; use HTTPS and secure private storage before any real customer onboarding.
+  </div>
+
+  {% if kyc and kyc.status == 'approved' %}
+    <h2>Verification approved</h2>
+    <p class="muted">Your simulated trading access is enabled.</p>
+  {% else %}
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+
+      <label>Full legal name</label>
+      <input name="legal_name" required maxlength="100"
+             value="{{ kyc.legal_name if kyc else '' }}"
+             autocomplete="name">
+
+      <label for="phone_number">Phone number / ဖုန်းနံပါတ်</label>
+      <input id="phone_number" name="phone_number" type="tel" required maxlength="25"
+             value="{{ kyc.phone_number if kyc and kyc.phone_number else '' }}"
+             placeholder="ဥပမာ - 09xxxxxxxxx"
+             autocomplete="tel">
+      <p class="muted tiny">ဆက်သွယ်နိုင်မည့် ဖုန်းနံပါတ်ကို မှန်ကန်စွာ ဖြည့်ပါ။</p>
+
+      <label for="id_number">Myanmar NRC number / Identity document number</label>
+      <input id="id_number" name="id_number" required maxlength="60"
+             value="{{ kyc.id_number if kyc else '' }}"
+             placeholder="ဥပမာ - ၁၂/လမန(နိုင်)၁၂၃၄၅၆"
+             aria-describedby="nrc-help">
+      <p id="nrc-help" class="muted tiny">
+        မြန်မာ NRC ပုံစံ ဥပမာ: ၁၂/လမန(နိုင်)၁၂၃၄၅၆။ သင့်မှတ်ပုံတင်ပေါ်ရှိ အချက်အလက်အတိုင်း အတိအကျဖြည့်ပါ။
+      </p>
+
+      <label>Date of birth</label>
+      <input type="date" name="dob" required value="{{ kyc.date_of_birth if kyc else '' }}">
+
+      <div class="grid two">
+        <div class="upload-preview">
+          <label for="front-file">Document front image</label>
+          <input id="front-file" type="file" name="front"
+                 accept="image/jpeg,image/png,image/webp" required>
+          <img id="front-preview" alt="Front image preview"
+               hidden style="display:none;width:100%;max-height:240px;object-fit:contain;margin-top:10px;border-radius:10px;background:#101827;">
+          <p id="front-name" class="muted tiny">No image selected.</p>
+        </div>
+
+        <div class="upload-preview">
+          <label for="back-file">Document back image</label>
+          <input id="back-file" type="file" name="back"
+                 accept="image/jpeg,image/png,image/webp" required>
+          <img id="back-preview" alt="Back image preview"
+               hidden style="display:none;width:100%;max-height:240px;object-fit:contain;margin-top:10px;border-radius:10px;background:#101827;">
+          <p id="back-name" class="muted tiny">No image selected.</p>
+        </div>
+      </div>
+
+      <p class="muted tiny">
+        JPG, PNG or WEBP · up to 5 MB each. The selected image will appear here before submission.
+        KYC တင်ပြီးပါက ကျေးဇူးပြု၍ စောင့်ဆိုင်းပေးပါရန်။ ဝန်ဆောင်မှုဘက်မှ 24 နာရီအတွင်း စစ်ဆေးပြီး အတည်ပြုပေးပါမည်။
+      </p>
+      <button class="primary" type="submit">Submit for review</button>
+    </form>
+  {% endif %}
+
+  {% if kyc and kyc.reviewer_note %}
+    <p class="muted">Admin note: {{ kyc.reviewer_note }}</p>
+  {% endif %}
+</section>
+
+<script>
+(function () {
+  function attachPreview(inputId, previewId, nameId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    const name = document.getElementById(nameId);
+    if (!input || !preview || !name) return;
+
+    let previousUrl = null;
+
+    input.addEventListener("change", function () {
+      const file = input.files && input.files[0];
+
+      if (previousUrl) {
+        URL.revokeObjectURL(previousUrl);
+        previousUrl = null;
+      }
+
+      if (!file) {
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        preview.style.display = "none";
+        name.textContent = "No image selected.";
+        return;
+      }
+
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        input.value = "";
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        preview.style.display = "none";
+        name.textContent = "Please choose a JPG, PNG or WEBP image.";
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        input.value = "";
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        preview.style.display = "none";
+        name.textContent = "Image is larger than 5 MB. Please choose a smaller file.";
+        return;
+      }
+
+      previousUrl = URL.createObjectURL(file);
+      preview.src = previousUrl;
+      preview.hidden = false;
+      preview.style.display = "block";
+      name.textContent = file.name;
+    });
+  }
+
+  attachPreview("front-file", "front-preview", "front-name");
+  attachPreview("back-file", "back-preview", "back-name");
+})();
+</script>
+{% endblock %}

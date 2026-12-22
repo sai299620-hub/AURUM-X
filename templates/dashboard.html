@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero dashboard-hero">
+  <div class="ax-dashboard-identity">
+    <div class="eyebrow">MEMBER TERMINAL</div>
+    <img class="ax-dashboard-wordmark" src="{{ url_for('static', filename='aurum-x-wordmark.png') }}" width="465" height="222" alt="AURUM X · Precision · Trust · Excellence">
+  </div>
+  <div class="status-chip">
+    {{ 'KYC APPROVED' if can_trade and u.role!='admin' else ('ADMIN' if u.role=='admin' else 'KYC REQUIRED') }}
+    · MARKET {{ 'OPEN' if market_open else 'CLOSED' }}
+  </div>
+</div>
+
+<div class="grid metrics">
+  <section class="panel metric wide">
+    <small>WALLET BALANCE</small>
+    <strong class="demo-balance">{{ money(u.balance_cents) }}</strong>
+    <span class="muted">Virtual funds only · no cash value</span>
+  </section>
+  <section class="panel metric">
+    <small>ACCOUNT STATUS</small>
+    <strong class="small-strong">{{ 'Active' if u.active else 'Disabled' }}</strong>
+    <span class="muted">{{ 'Trading enabled' if can_trade else 'Trading locked' }}</span>
+    <span class="muted tiny">Account type · {{ 'Demo/Test' if u.account_type=='test' else 'Member' }}</span>
+  </section>
+</div>
+
+{% if u.role != 'admin' and (not kyc or kyc.status != 'approved') %}
+<section class="panel kyc-callout">
+  <div>
+    <h2>Identity verification</h2>
+    <p class="muted">
+      {% if kyc and kyc.status == 'pending' %}
+        Your genuine ID submission is awaiting admin review.
+      {% elif kyc and kyc.status == 'rejected' %}
+        Your submission was rejected. Please review the admin note and resubmit genuine documents.
+      {% else %}
+        Submit the front and back of your genuine ID. Admin review is required before trading.
+      {% endif %}
+    </p>
+  </div>
+  <a class="primary button-link kyc-open-button" href="{{ url_for('kyc') }}">Open KYC</a>
+</section>
+{% endif %}
+
+<section class="panel market-panel live-gold-panel">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">LIVE MARKET</div>
+      <h2>Gold &amp; market trend</h2>
+      <p class="muted">Gold Spot / U.S. Dollar · XAU/USD</p>
+    </div>
+    <span class="demo-pill">TRADINGVIEW</span>
+  </div>
+  <div class="tv-chart-wrap">
+    <div class="tradingview-widget-container" style="height:100%;width:100%">
+      <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%;background:#000000"></div>
+      <div class="tv-attribution"><a href="https://www.tradingview.com/symbols/XAUUSD/" target="_blank" rel="noopener">XAUUSD chart by TradingView</a></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+      {
+        "autosize": true,
+        "symbol": "OANDA:XAUUSD",
+        "interval": "5",
+        "timezone": "Etc/UTC",
+        "theme": "dark",
+        "backgroundColor": "#000000",
+        "gridColor": "rgba(255, 255, 255, 0.07)",
+        "style": "1",
+        "locale": "en",
+        "enable_publishing": false,
+        "allow_symbol_change": false,
+        "calendar": false,
+        "support_host": "https://www.tradingview.com",
+        "withdateranges": true,
+        "hide_side_toolbar": false,
+        "details": false,
+        "hotlist": false,
+        "studies": ["Volume@tv-basicstudies"],
+        "overrides": {
+          "paneProperties.background": "#000000",
+          "paneProperties.backgroundType": "solid",
+          "paneProperties.vertGridProperties.color": "#17191b",
+          "paneProperties.horzGridProperties.color": "#17191b",
+          "mainSeriesProperties.candleStyle.upColor":"#26a69a",
+          "mainSeriesProperties.candleStyle.downColor":"#ef5350",
+          "mainSeriesProperties.candleStyle.borderUpColor":"#26a69a",
+          "mainSeriesProperties.candleStyle.borderDownColor":"#ef5350",
+          "mainSeriesProperties.candleStyle.wickUpColor":"#26a69a",
+          "mainSeriesProperties.candleStyle.wickDownColor":"#ef5350"
+        }
+      }
+      </script>
+    </div>
+  </div>
+  <div class="chart-foot"><span>TradingView display only · quote timing depends on its data provider · not used for paper-trade settlement.</span><span>XAU/USD</span></div>
+</section>
+
+<section class="panel shop-panel bilingual-shop-panel">
+  <div class="eyebrow">MYANMAR GOLD SHOPS</div>
+  <h2>Gold shop directory</h2>
+  <p class="muted">ရွှေဆိုင်အမည်များ · English &amp; မြန်မာ</p>
+  {% set shops = [
+    {'en':'Shwe Sin','mm':'ရွှေစင်','full':'Shwe Sin Gold & Jewellery','desc':'ရွှေစင် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {'en':'Golden Palace','mm':'ဂိုးလ်ဒင် ပဲလေ့စ်','full':'Golden Palace Gold & Jewellery','desc':'ဂိုးလ်ဒင် ပဲလေ့စ် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {'en':'Zwe Htet','mm':'ဇွဲထက်','full':'Zwe Htet Gold & Jewellery','desc':'ဇွဲထက် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {'en':'Weint Sein','mm':'ဝင့်စိန်','full':'Weint Sein Gold & Jewellery','desc':'ဝင့်စိန် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {'en':'Aung Thamardi','mm':'အောင်သမာဓိ','full':'Aung Thamardi Gold & Jewellery','desc':'အောင်သမာဓိ ရွှေဆိုင်နှင့် ရတနာဆိုင်'}
+  ] %}
+  <div class="shop-chips" role="tablist" aria-label="Select a Myanmar gold shop">
+    {% for shop in shops %}
+      <button type="button" class="shop-chip shop-tab {{ 'active' if loop.last else '' }}" role="tab" aria-selected="{{ 'true' if loop.last else 'false' }}" data-shop-index="{{ loop.index0 }}">
+        <span>{{ shop.en }}</span><small>{{ shop.mm }}</small>
+      </button>
+    {% endfor %}
+  </div>
+  <article class="shop-detail-card" aria-live="polite">
+    <div class="shop-detail-mark">◆</div>
+    <h3 id="selectedShopEnglish">Aung Thamardi Gold &amp; Jewellery</h3>
+    <p id="selectedShopMyanmar" class="shop-burmese">အောင်သမာဓိ ရွှေဆိုင်နှင့် ရတနာဆိုင်</p>
+    <div class="shop-detail-tags"><span>✦ Gold shop directory</span><span>မြန်မာ့ရွှေဆိုင်</span></div>
+    <p class="shop-directory-note">Directory listing · ဆိုင်အမည်စာရင်း</p>
+  </article>
+</section>
+<section class="panel review-panel"><h2>Sample Review</h2><article class="sample-card cg-sample"><small>FICTIONAL EXAMPLE · NOT CUSTOMER FEEDBACK</small><p>“Chart layout is easy to read on my phone.”</p></article></section>
+<section class="panel">
+  <div class="section-head">
+    <h2>Recent positions</h2>
+    {% if can_trade %}<a href="{{ url_for('trade') }}">Open trade →</a>{% endif %}
+  </div>
+  {% if trades %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Market</th><th>Side</th><th>Stake</th><th>Timer</th><th>Status</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for t in trades %}
+        <tr>
+          <td>{{ t.symbol }}</td>
+          <td class="{{ 'green' if t.side=='BUY' else 'red' }}">{{ t.side }}</td>
+          <td>{{ money(t.stake_cents or 0) }}</td>
+          <td>{{ t.duration_seconds or '—' }}s</td>
+          <td>{{ t.status }}</td>
+          <td>
+            {% if t.status == 'open' %}Pending{% else %}<b class="{{ 'green' if (t.pnl_cents or 0)>=0 else 'red' }}">{{ money(t.pnl_cents or 0) }}</b>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No trades yet.</p>
+  {% endif %}
+</section>
+
+{% if ledger %}
+<section class="panel">
+  <h2>Wallet activity</h2>
+  {% for x in ledger %}
+  <div class="ledger-row">
+    <span>{{ x.kind }} <small>{{ x.note or '' }}</small></span>
+    <b class="{{ 'green' if x.amount_cents>=0 else 'red' }}">{{ money(x.amount_cents) }}</b>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const shops = [
+    {en:'Shwe Sin Gold & Jewellery', mm:'ရွှေစင် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {en:'Golden Palace Gold & Jewellery', mm:'ဂိုးလ်ဒင် ပဲလေ့စ် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {en:'Zwe Htet Gold & Jewellery', mm:'ဇွဲထက် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {en:'Weint Sein Gold & Jewellery', mm:'ဝင့်စိန် ရွှေဆိုင်နှင့် ရတနာဆိုင်'},
+    {en:'Aung Thamardi Gold & Jewellery', mm:'အောင်သမာဓိ ရွှေဆိုင်နှင့် ရတနာဆိုင်'}
+  ];
+  const tabs = document.querySelectorAll('.shop-tab');
+  const en = document.getElementById('selectedShopEnglish');
+  const mm = document.getElementById('selectedShopMyanmar');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    const index = Number(tab.dataset.shopIndex);
+    const shop = shops[index];
+    if (!shop) return;
+    tabs.forEach(item => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    en.textContent = shop.en;
+    mm.textContent = shop.mm;
+  }));
+})();
+</script>
+{% endblock %}

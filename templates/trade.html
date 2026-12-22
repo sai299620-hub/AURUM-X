@@ -1,0 +1,155 @@
+{% extends "base.html" %}{% block content %}
+<div class="hero"><div><div class="eyebrow">PAPER MARKET EXECUTION</div><h1>Trade</h1><p class="muted">Choose a timer and direction. This is a simulated paper-trading product, not a brokerage order.</p></div><span class="status-chip {{ 'market-open' if market_open else 'market-closed' }}">{{ 'MARKET OPEN' if market_open else 'MARKET CLOSED' }}</span></div>
+{% if not can_trade %}
+<section class="panel"><h2>KYC approval required</h2><p class="muted">New paper trades are locked until Admin approves your KYC.</p><a class="primary button-link kyc-open-button" href="{{ url_for('kyc') }}">Open KYC</a></section>
+{% endif %}
+{% if open_trades or recent_trades %}
+<section class="panel trade-activity" id="trade-activity" data-server-time="{{ server_now }}">
+  <h2>Paper trade activity</h2>
+  {% for t in open_trades %}
+  <div class="record-card">
+    <div><b>{{ t.symbol }} · {{ t.side }}</b>
+      <small>Stake {{ money(t.stake_cents) }} · Entry {{ '%.2f'|format(t.entry_price) }}</small>
+      {% if t.expires_at %}<small>{{ t.duration_seconds }}s · {{ t.payout_percent }}% paper payout</small>{% endif %}
+    </div>
+    <div class="record-result">
+      {% if t.expires_at %}
+      <small>TIME REMAINING</small><b class="trade-countdown" data-expires="{{ t.expires_at }}">—</b>
+      <form method="post" action="{{ url_for('settle_trade',trade_id=t.id) }}" class="settle-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small-btn" type="submit" disabled>Settle at expiry</button></form>
+      {% else %}
+      <small>LEGACY POSITION</small><form method="post" action="{{ url_for('close_trade',trade_id=t.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small-btn" type="submit">Close paper position</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if recent_trades %}
+  <h3>Latest result</h3>
+  {% set t = recent_trades[0] %}
+  <div class="record-card">
+    <div><b>{{ t.symbol }} · {{ t.side }}</b><small>{{ t.duration_seconds }}s · Entry {{ '%.2f'|format(t.entry_price) }}{% if t.exit_price is not none %} · Exit {{ '%.2f'|format(t.exit_price) }}{% endif %}</small><small>Stake {{ money(t.stake_cents) }}</small></div>
+    <div class="record-result"><b class="{{ 'green' if (t.pnl_cents or 0)>=0 else 'red' }}">{{ money(t.pnl_cents or 0) }}</b><small>{{ 'PROFIT' if (t.pnl_cents or 0)>0 else ('LOSS' if (t.pnl_cents or 0)<0 else 'TIE') }} · PAPER</small><a class="ax-receipt-link" href="{{ url_for('trade', receipt=t.id) }}">View receipt</a></div>
+  </div>
+  {% if recent_trades|length > 1 %}
+  <details><summary>Previous paper trade results</summary>
+    {% for t in recent_trades[1:] %}
+    <div class="record-card"><div><b>{{ t.symbol }} · {{ t.side }}</b><small>{{ t.duration_seconds }}s · Stake {{ money(t.stake_cents) }}</small></div><div class="record-result"><b class="{{ 'green' if (t.pnl_cents or 0)>=0 else 'red' }}">{{ money(t.pnl_cents or 0) }}</b><small>SETTLED · PAPER</small><a class="ax-receipt-link" href="{{ url_for('trade', receipt=t.id) }}">View receipt</a></div></div>
+    {% endfor %}
+  </details>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+<section class="panel">
+  <div class="section-head"><div><div class="eyebrow">XAU/USD PAPER PRICE</div><h2>${{ '%.2f'|format(current_price) }}</h2></div>
+    {% if account_type == 'test' %}<span class="demo-pill">DEMO/TEST · {{ demo_scenario|upper }}</span>{% else %}<span class="demo-pill">MEMBER · BASELINE PAPER FEED</span>{% endif %}
+  </div>
+  {% if not market_open %}<div class="flash error">Market is closed by Admin. New trades are temporarily disabled.</div>{% endif %}
+  <h3>SELECT TRADING TIMER</h3>
+  <form method="post" id="paperTradeForm"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="timer-grid">
+      {% for seconds, payout in plans.items() %}
+      <label class="timer-option"><input type="radio" name="duration" value="{{ seconds }}" {{ 'checked' if loop.first else '' }} required><span><b>{{ seconds }}s</b><strong>+{{ payout }}%</strong><small>Paper payout</small></span></label>
+      {% endfor %}
+      <div class="ax-vip-card" role="group" aria-label="VIP paper trading — coming soon">
+        <span class="ax-vip-crown" aria-hidden="true">♛</span>
+        <b>VIP</b>
+        <small>Coming soon</small>
+      </div>
+    </div>
+    <label>Market</label><select name="symbol">{% for symbol,asset in assets.items() %}<option value="{{ symbol }}">{{ asset.name }} ({{ symbol }})</option>{% endfor %}</select>
+    <label>Trade amount (USD)</label><input type="number" name="amount" min="1" max="1000000" step="0.01" value="100.00" required>
+    <p class="muted tiny">At expiry, a correct direction earns the selected illustrative paper payout; an incorrect direction loses the virtual stake. A tie returns the stake. All execution quotes in this build are synthetic paper prices, not live exchange quotes. Admin's Rising/Sideways/Falling controls apply only to accounts marked Demo/Test and never affect normal Member accounts.</p>
+    <div class="trade-buttons"><button class="buy" name="side" value="BUY" {% if not market_open or not can_trade %}disabled{% endif %}>▲ BUY</button><button class="sell" name="side" value="SELL" {% if not market_open or not can_trade %}disabled{% endif %}>▼ SELL</button></div>
+  </form>
+</section>
+{% for r in receipts %}
+{% set pnl = r.pnl_cents if r.pnl_cents is not none else 0 %}
+{% set outcome = 'profit' if pnl>0 else ('loss' if pnl<0 else 'tie') %}
+<dialog class="ax-receipt ax-receipt-{{ outcome }}" aria-labelledby="receipt-title-{{ r.id }}">
+  <div class="ax-receipt-content">
+    <div class="ax-receipt-brand">
+      <img class="ax-wordmark" src="{{ url_for('static', filename='aurum-x-wordmark.png') }}" width="465" height="222" alt="AURUM X">
+      <span class="ax-receipt-paper">PAPER TRADE RECEIPT</span>
+    </div>
+    <div class="ax-receipt-result">
+      <span class="ax-receipt-symbol" aria-hidden="true">{{ '↗' if outcome=='profit' else ('↘' if outcome=='loss' else '=') }}</span>
+      <h2 id="receipt-title-{{ r.id }}">{{ 'RESULT UNAVAILABLE' if r.pnl_cents is none else ('TRADE PROFIT' if outcome=='profit' else ('TRADE LOSS' if outcome=='loss' else 'TRADE TIE')) }}</h2>
+      <strong class="ax-receipt-amount">{% if r.pnl_cents is not none %}{{ '+' if pnl>0 else ('−' if pnl<0 else '') }}{{ money(pnl|abs) }}{% else %}Not recorded{% endif %}</strong>
+      <small>Virtual P/L · {{ 'DEMO/TEST' if r.price_mode=='test' else 'PAPER' }}</small>
+    </div>
+    <p class="ax-receipt-meta">{{ r.symbol }} · {{ r.settled_at }}</p>
+    <dl class="ax-receipt-details">
+      <div><dt>Trader</dt><dd>{{ receipt_trader }}{% if receipt_uid %}<small>UID {{ receipt_uid }}</small>{% endif %}</dd></div>
+      <div><dt>Direction</dt><dd class="{{ 'ax-receipt-buy' if r.side=='BUY' else 'ax-receipt-sell' }}">{{ r.side }}</dd></div>
+      <div><dt>Trade time</dt><dd>{{ r.duration_seconds ~ 's' if r.duration_seconds else 'Legacy position' }}</dd></div>
+      <div><dt>Trade amount</dt><dd>{{ money(r.stake_cents) if r.stake_cents else 'Not recorded' }}</dd></div>
+      <div><dt>Entry price</dt><dd>{{ '$%.2f'|format(r.entry_price) }}</dd></div>
+      <div><dt>Exit price</dt><dd>{{ '$%.2f'|format(r.exit_price) if r.exit_price is not none else 'Not recorded' }}</dd></div>
+      <div class="ax-receipt-balance"><dt>Virtual balance after trade</dt><dd>{{ money(r.balance_after_cents) if r.balance_after_cents is not none else 'Not recorded' }}</dd></div>
+    </dl>
+    <div class="ax-receipt-footer">
+      <span>Receipt ID</span><b>{{ r.receipt_code }}</b>
+    </div>
+    <small class="ax-receipt-notice">Simulated funds only · No cash value. Settlement is already completed.</small>
+    <button type="button" class="ax-receipt-done" data-receipt-done autofocus>Done</button>
+  </div>
+</dialog>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const receipts = [...document.querySelectorAll('.ax-receipt')];
+  if (!receipts.length) return;
+  // Remove the navigation hint so a simple page refresh does not reopen a viewed receipt.
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete('receipt');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  } catch (_) {}
+  function show(index) {
+    const dialog = receipts[index];
+    if (!dialog) return;
+    dialog.addEventListener('close', () => show(index+1), {once:true});
+    const done = dialog.querySelector('[data-receipt-done]');
+    done.addEventListener('click', () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else { dialog.removeAttribute('open'); show(index+1); }
+    }, {once:true});
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open','');
+    done.focus();
+  }
+  show(0);
+})();
+</script>
+<script>
+(() => {
+  const activity = document.getElementById('trade-activity');
+  if (!activity) return;
+  const timers = [...activity.querySelectorAll('.trade-countdown')];
+  if (!timers.length) return;
+  const serverStart = Number(activity.dataset.serverTime);
+  const clientStart = performance.now();
+  let settling = false;
+  function update() {
+    const now = serverStart + (performance.now() - clientStart) / 1000;
+    let expired = null;
+    for (const timer of timers) {
+      const left = Math.max(0, Math.ceil(Number(timer.dataset.expires) - now));
+      timer.textContent = left ? left + 's' : 'Settling…';
+      if (!left && !expired) expired = timer.closest('.record-result').querySelector('.settle-form');
+    }
+    if (expired && !settling && !document.querySelector('.ax-receipt[open]')) {
+      settling = true;
+      expired.querySelector('button').disabled = false;
+      expired.requestSubmit();
+    }
+  }
+  update();
+  setInterval(update, 250);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+})();
+</script>
+{% endblock %}

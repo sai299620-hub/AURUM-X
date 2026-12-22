@@ -1,0 +1,69 @@
+AURUM X — Branding update
+- Original AURUM X platinum wordmark and AX icon in shared header, login/register, About and favicon.
+- Admin heading, profile About link and notification title renamed.
+- Existing Obsidian Silver 3-mode UI and frosted controls retained.
+- Backend, trade logic, database paths, storage and deployment identity unchanged.
+
+--- Previous versions ---
+COMEX GOLD - ပြင်ဆင်ထားသော Demo Version
+
+ပြင်ဆင်ချက်များ
+1. Admin Customer Chat form တွင် CSRF token ထည့်ထားသည်။ Send ကို 403 ဖြင့် ပိတ်နေသည့် အဓိကပြဿနာကို ပြင်ထားသည်။
+2. Deposit/Withdraw demo request တင်သောအခါ Chat ထဲတွင် request အကြောင်းအရာ အလိုအလျောက် ပေါ်လာမည်။ Admin က Customer နှင့် ဆွေးနွေးပြီးမှ သီးခြား Approve/Reject လုပ်နိုင်သည်။ Approve/Reject လုပ်ပြီးပါက Customer Chat ထဲသို့ အခြေအနေစာ ပြန်ပို့မည်။
+3. Chat မဖတ်ရသေးသည့် အရေအတွက်ကို ၅ စက္ကန့်တိုင်း စစ်ပြီး Wallet tab တွင် badge ပြမည်။ Admin page ဖွင့်ရုံဖြင့် Customer စာများကို read မလုပ်တော့ပါ။
+4. Me ထဲတွင် ၆ လုံး PIN ပြောင်းနိုင်သည်။
+5. Me ထဲတွင် Standard/Silver/Gold/VIP/VIP Pro membership အဆင့် ပြမည်။ Admin က Customer accounts ထဲမှ အဆင့်ပြောင်းနိုင်သည်။
+6. Me ထဲတွင် English / မြန်မာ / 中文 ရွေးချယ်မှုနှင့် Night Mode ထည့်ထားသည်။ ဘာသာစကားရွေးချယ်မှုသည် လက်ရှိ browser ပေါ်တွင် သိမ်းဆည်းသည်။ App ၏ စာသားအားလုံးကို အပြည့်အဝ ဘာသာပြန်ပြီးသော build မဟုတ်သေးပါ။
+7. Me ထဲတွင် browser notification ခွင့်ပြုရန် ခလုတ်ထည့်ထားသည်။ Notification ရရန် browser permission ခွင့်ပြုပြီး site ကို ဖွင့်ထားရန်လိုသည်။
+8. Bottom navigation ကို Home / Trade / Wallet / Me လေးခုအဖြစ် ပြင်ထားသည်။
+9. Candlestick body ကို ပိုသေးစေပြီး chart အမြင့်ကို လျှော့ထားသည်။
+10. Existing database အတွက် membership_level နှင့် read_at column migration ကို အလိုအလျောက် ထည့်ထားသည်။
+
+အသုံးပြုပုံ
+- မူရင်း Project ကို အရင် backup လုပ်ပါ။
+- ZIP ကို ဖြည်ပြီး မူရင်း Project ထဲက ဖိုင်များနှင့် အစားထိုးပါ။
+- မူရင်း data/ folder နှင့် SQLite database ကို မဖျက်ပါနှင့်။
+- လိုအပ်ပါက pip install -r requirements.txt ဖြင့် dependencies တင်ပါ။
+- python app.py ဖြင့် run ပါ။ ပုံမှန် address သည် http://127.0.0.1:5004 ဖြစ်သည်။
+
+သတိပြုရန်
+ဤ build သည် DEMO/PAPER TRADING သာဖြစ်သည်။ Wallet balance, deposit, withdrawal, trading တို့သည် virtual demo data သာဖြစ်သည်။ Live exchange သို့မဟုတ် အမှန်တကယ် ငွေပေးချေမှု မချိတ်ဆက်ထားပါ။
+
+စစ်ဆေးမှု
+- app.py ကို Python bytecode compile စစ်ဆေးပြီးဖြစ်သည်။
+- Runtime integration test ကို ဤ execution environment တွင် Flask package မရှိသဖြင့် မပြုလုပ်နိုင်ခဲ့ပါ။ သင့်စက်တွင် run ပြီး Chat နှစ်ဘက်၊ password change နှင့် Admin VIP level ကို စမ်းသပ်ပါ။
+
+14-12-2026 ပြင်ဆင်ချက်
+- Customer Wallet စာမျက်နှာတွင် Jinja content block ကို မပိတ်ထားသည့်အမှားကို ပြင်ဆင်ထားသည်။ ယင်းကြောင့် /wallet တွင် Internal Server Error ဖြစ်နိုင်ခဲ့သည်။
+- Home / Trade / Wallet / Me အောက်ခြေ Navigation ကို အရောင်ခွဲထားသော Design အသစ် ပြောင်းထားသည်။
+- Admin Chat တွင် စာမပို့ရသေးသော Customer များအတွက်ပါ စာရိုက်ရန်နေရာနှင့် Send ခလုတ် ပေါ်စေထားသည်။
+- Admin Chat ဖွင့်သည့်အခါ Customer အသစ်ဝင်စာများကို read အဖြစ် မှတ်သားစေထားသည်။
+- User မြင်ရသော စာသားများမှ “Demo” ဟူသော စကားလုံးကို ဖယ်ရှားပြီး virtual / simulated / paper ဟူသော ရှင်းလင်းချက်များဖြင့် အစားထိုးထားသည်။
+- မူရင်း SQLite database နှင့် KYC upload များကို မပျောက်စေရန် Project ထဲတွင် ထိန်းသိမ်းထားသည်။
+
+
+COMEX GOLD TIMER / ADMIN UPDATE
+- Trade timer 30/60/90/120/180 seconds with illustrative paper payout 15/20/25/30/50 percent.
+- Admin Market Open/Close blocks new paper trades while existing trades settle at expiry.
+- Settlement is based on paper feed movement and cannot be predetermined per customer by Admin.
+- Added Record page with profit/loss totals and timed trade history.
+- Added editable display name; unique four-digit MM UID remains database-enforced.
+- Home reviews display fictional demo names with clear sample/not-verified labels.
+- Retained virtual Deposit/Withdraw requests, customer service chat and COMEX About content.
+- Paper execution prices remain simulated unless a real market data provider is configured.
+
+
+21-12-2026 UI update
+- Member Dashboard welcome greeting replaced with the AURUM X metallic wordmark and approved brand slogan.
+- Gold & market trend TradingView chart background changed to pure black; candles retain teal/red colors and grid lines use subtle charcoal.
+- Administrator positive/destructive action buttons aligned with the platform's soft Buy/Sell styling.
+- Trade, wallet, KYC, authentication, chart feed, database and market settlement logic are unchanged.
+
+
+AURUM X — Compact Logo & Demo/Test Simulator Update (21-12-2026)
+- Member Dashboard, Login နှင့် About တွင် User ပေးထားသော compact AURUM X logo ကို ထည့်ထားသည်။
+- Dashboard logo အရွယ်အစားကို လျှော့ထားသည်။
+- Admin Panel တွင် Demo/Test account များအတွက်သာ Rising / Sideways / Falling / Reset simulator ထည့်ထားသည်။
+- Admin > Customer accounts မှ Member / Demo-Test account type သတ်မှတ်နိုင်သည်။
+- ပုံမှန် Member trade များကို Demo/Test scenario မှ သီးခြားထားသည်။ Trade ဖွင့်ချိန်က price mode နှင့် scenario ကို trade record တွင် သိမ်းထားပြီး expiry တွင် ထိုအတိုင်း settle လုပ်သည်။
+- ဤ build ၏ execution feed သည် synthetic paper feed သာဖြစ်ပြီး live exchange price မဟုတ်ပါ။

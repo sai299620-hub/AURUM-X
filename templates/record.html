@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block content %}
+<div class="hero"><div><div class="eyebrow">ACCOUNT ACTIVITY</div><h1>Trade Record</h1><p class="muted">Your paper-trading results and settlement history.</p></div><span class="demo-pill">PAPER ONLY</span></div>
+<div class="grid metrics">
+  <section class="panel metric"><small>PROFIT</small><strong class="small-strong green">{{ money(totals.profit) }}</strong></section>
+  <section class="panel metric"><small>LOSS</small><strong class="small-strong red">{{ money(totals.loss) }}</strong></section>
+  <section class="panel metric"><small>NET P/L</small><strong class="small-strong {{ 'green' if totals.net>=0 else 'red' }}">{{ money(totals.net) }}</strong></section>
+</div>
+<section class="panel"><h2>TRADE HISTORY</h2>
+{% for t in trades %}
+<div class="record-card">
+  <div><span class="status-chip {{ 'green-chip' if t.side=='BUY' else 'red-chip' }}">{{ t.side }}</span> <b>{{ t.symbol }}</b>
+    <small>{{ t.duration_seconds }}s · {{ t.payout_percent }}% payout · {{ t.opened_at|int }}</small>
+    <small>Stake {{ money(t.stake_cents) }} · Entry {{ '%.2f'|format(t.entry_price) }}{% if t.exit_price %} · Exit {{ '%.2f'|format(t.exit_price) }}{% endif %}</small>
+    {% if t.status=='open' %}<small class="muted">Pending settlement · expires {{ t.expires_at|int }}</small>{% endif %}
+  </div>
+  <div class="record-result">
+    {% if t.status=='closed' %}<b class="{{ 'green' if (t.pnl_cents or 0)>=0 else 'red' }}">{{ money(t.pnl_cents or 0) }}</b><small>SETTLED</small>
+    {% else %}<b>OPEN</b><small>Timer: <span class="trade-countdown" data-expires="{{ t.expires_at }}">--</span></small><form method="post" action="{{ url_for('settle_trade',trade_id=t.id) }}" class="settle-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small-btn" type="submit" disabled>Settle at expiry</button></form>{% endif %}
+  </div>
+</div>
+{% else %}<p class="muted">No trades yet.</p>{% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}<script>
+function updateTradeTimers(){
+  document.querySelectorAll('.trade-countdown').forEach(el=>{
+    const left=Math.max(0,Number(el.dataset.expires)-Math.floor(Date.now()/1000));
+    el.textContent=left>0?left+'s':'Settling…';
+    const form=el.closest('.record-result').querySelector('.settle-form');
+    if(left===0 && form && !form.dataset.sent){form.dataset.sent='1';form.querySelector('button').disabled=false;form.requestSubmit();}
+  });
+}
+updateTradeTimers();
+if(document.querySelector('.trade-countdown'))setInterval(updateTradeTimers,1000);
+</script>{% endblock %}

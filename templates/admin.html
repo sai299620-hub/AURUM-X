@@ -1,0 +1,166 @@
+{% extends "base.html" %}{% block content %}
+<div class="hero"><div><div class="eyebrow">CONTROL CENTER</div><h1>AURUM X Admin</h1><p class="muted">Manage paper-market availability, virtual wallets and customer support.</p></div><span class="status-chip">ADMIN</span></div>
+<section class="panel" id="market-control">
+  <div class="section-head"><div><div class="eyebrow">TRADING ACCESS</div><h2>Market Control</h2></div><span class="status-chip {{ 'market-open' if market_open else 'market-closed' }}">{{ 'OPEN' if market_open else 'CLOSED' }}</span></div>
+  <p class="muted">Open allows new paper trades. Close blocks new trades; already-open trades still settle at their selected expiry using the paper price feed.</p>
+  <form method="post" action="{{ url_for('admin_market') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="trade-buttons"><button class="buy" name="action" value="open" {% if market_open %}disabled{% endif %}>OPEN MARKET</button><button class="sell" name="action" value="close" {% if not market_open %}disabled{% endif %}>CLOSE MARKET</button></div>
+  </form>
+</section>
+<section class="panel demo-simulator" id="demo-market-simulator">
+  <div class="section-head">
+    <div><div class="eyebrow">TEST ACCOUNTS ONLY</div><h2>Demo Market Simulator</h2></div>
+    <span class="demo-pill">TEST ONLY</span>
+  </div>
+  <p class="muted">ဤ Simulator သည် Admin က Customer accounts ထဲတွင် <b>Demo/Test</b> ဟု သတ်မှတ်ထားသော account များအတွက်သာ ဖြစ်သည်။ ပုံမှန် Member account များ၏ price feed နှင့် trade settlement ကို မထိခိုက်ပါ။ Trade အနိုင်/အရှုံးကို Admin က တိုက်ရိုက်မသတ်မှတ်ပါ။ Demo/Test စျေးနှုန်းလှုပ်ရှားမှုနှင့် Trade direction အပေါ်မူတည်၍သာ တွက်ချက်ပါသည်။</p>
+  <div class="demo-scenario-card">
+    <div class="section-head"><h3>Price Scenario</h3><span class="status-chip">CURRENT: {{ demo_scenario|upper }}</span></div>
+    <form method="post" action="{{ url_for('admin_demo_scenario') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="demo-scenario-buttons">
+        <button type="submit" name="action" value="rising" class="scenario-rising {{ 'selected' if demo_scenario=='rising' else '' }}">↗<span>Rising</span></button>
+        <button type="submit" name="action" value="sideways" class="scenario-sideways {{ 'selected' if demo_scenario=='sideways' else '' }}">—<span>Sideways</span></button>
+        <button type="submit" name="action" value="falling" class="scenario-falling {{ 'selected' if demo_scenario=='falling' else '' }}">↘<span>Falling</span></button>
+      </div>
+      <button type="submit" name="action" value="reset" class="scenario-reset">Reset to baseline paper feed</button>
+    </form>
+  </div>
+  <p class="muted tiny">သက်ရောက်မည့် account များကို အောက်ပါ Customer accounts ထဲရှိ Account Type မှ Demo/Test သို့ ပြောင်းပေးပါ။ ဖွင့်ပြီးသား Test trade များသည် ဖွင့်ချိန်က scenario အတိုင်း settle ဖြစ်မည်။ ပုံမှန် Member အားလုံးသည် baseline simulated paper feed ကိုသာ သုံးမည်ဖြစ်သည်။</p>
+</section>
+<section class="panel"><h2>Credit / debit virtual wallet</h2><form method="post" action="{{ url_for('admin_balance') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="grid two"><div><label for="customerUID">Customer UID</label><input id="customerUID" name="customer_uid" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="1234" list="customerUIDs" autocomplete="off"><datalist id="customerUIDs">{% for u in users if u.role == 'customer' and u.mm_uid %}<option value="{{ u.mm_uid }}">{{ u.username }}</option>{% endfor %}</datalist></div><div><label>Amount (USD)</label><input name="amount" type="number" min="0.01" step="0.01" required placeholder="100.00"></div></div>
+<label>Reason / note</label><input name="note" maxlength="160" placeholder="Virtual credit or adjustment">
+<div class="trade-buttons"><button class="buy" name="action" value="credit">＋ Credit</button><button class="sell" name="action" value="debit">− Debit</button></div></form></section>
+<section class="panel"><div class="section-head"><h2>Pending KYC reviews</h2><span class="demo-pill">{{ pending|length }} pending</span></div>
+{% if pending %}{% for k in pending %}<div class="review-card"><div class="review-top"><div><b>{{ k.username }}</b><small>Submitted {{ k.submitted_at|int }}</small><p>{{ k.legal_name }} · Phone {{ k.phone_number or 'Not provided' }} · DOB {{ k.date_of_birth }} · ID {{ k.id_number }}</p></div><span class="status-chip">PENDING</span></div><div class="review-images"><a target="_blank" href="{{ url_for('kyc_file',kyc_id=k.id,side='front') }}">View front image ↗</a><a target="_blank" href="{{ url_for('kyc_file',kyc_id=k.id,side='back') }}">View back image ↗</a></div>
+<form method="post" action="{{ url_for('review_kyc',kyc_id=k.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="note" maxlength="250" placeholder="Optional review note"><div class="trade-buttons"><button class="buy" name="decision" value="approved">Approve</button><button class="sell" name="decision" value="rejected">Reject</button></div></form></div>{% endfor %}{% else %}<p class="muted">No pending submissions.</p>{% endif %}</section>
+<section class="panel"><div class="section-head"><h2>Pending wallet requests</h2><span class="demo-pill">{{ wallet_pending|length }} pending</span></div>
+{% if wallet_pending %}
+{% for r in wallet_pending %}
+<div class="review-card">
+  <div class="review-top"><div><b>{{ r.username }}</b><p>{{ r.request_type|upper }} · {{ money(r.amount_cents) }} · {{ r.channel }}</p><small>Submitted {{ r.created_at|int }} · Request #{{ r.id }}</small></div><span class="status-chip">PENDING</span></div>
+  <form method="post" action="{{ url_for('review_wallet_request',request_id=r.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="note" maxlength="250" placeholder="Optional review note">
+    <div class="trade-buttons"><button class="buy" name="decision" value="approved">Approve request</button><button class="sell" name="decision" value="rejected">Reject</button></div>
+  </form>
+</div>
+{% endfor %}
+{% else %}<p class="muted">No pending wallet requests.</p>{% endif %}
+</section>
+<section class="panel" id="wallet-chat">
+    <div class="section-head">
+        <h2>Customer Service Chat</h2>
+    </div>
+
+    <p class="muted tiny">
+        Customer တစ်ယောက်ချင်းစီနှင့် သီးသန့်စာပြောနိုင်ပါသည်။
+    </p>
+
+    {% for thread in chat_threads %}
+    <div class="admin-chat-thread">
+
+        <div class="section-head">
+            <b>{{ thread.username }}</b>
+            <span class="status-chip">CUSTOMER</span>
+        </div>
+
+        <div class="chat-log">
+            {% for m in chat_messages[thread.customer_id]|reverse %}
+            <div class="chat-message {{ 'mine' if m.sender_role == 'admin' else '' }}">
+                <b>{{ m.sender_name }}</b>
+                {% if m.body %}<p>{{ m.body }}</p>{% endif %}
+                {% if m.attachment_file %}<a href="{{ url_for('chat_media', filename=m.attachment_file) }}" target="_blank" rel="noopener"><img class="chat-attachment" src="{{ url_for('chat_media', filename=m.attachment_file) }}" alt="Chat attachment"></a>{% endif %}
+            </div>
+            {% else %}
+            <p class="muted tiny">စကားပြောမှု မစတင်ရသေးပါ။ အောက်တွင် စာပို့နိုင်ပါတယ်။</p>
+            {% endfor %}
+        </div>
+
+        <form method="post" enctype="multipart/form-data"
+              action="{{ url_for('admin_wallet_chat', user_id=thread.customer_id) }}"
+              class="chat-compose chat-compose-media">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="text"
+                   name="body"
+                   maxlength="1000"
+                   placeholder="Customer ထံ စာပို့ရန်...">
+
+            <label class="image-pick">＋ ပုံရွေးရန်<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+            <button class="buy" type="submit">Send</button>
+            <small class="muted">JPG / PNG / WEBP · 5 MB အထိ</small>
+        </form>
+
+    </div>
+    {% else %}
+    <p class="muted">Customer Chat မရှိသေးပါ။</p>
+    {% endfor %}
+</section>
+<section class="panel" id="customers">
+  <h2>Customer accounts</h2>
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>User</th><th>UID</th>
+        <th>Role</th>
+        <th>Account Type</th>
+        <th>Balance</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.username }}</td><td>{{ u.mm_uid if u.role == "customer" else "—" }}</td>
+        <td>{{ u.role }}</td>
+        <td>
+          {% if u.role == 'customer' %}
+          <form method="post" action="{{ url_for('customer_account_type',user_id=u.id) }}" class="account-type-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <select name="account_type" aria-label="Account type">
+              <option value="member" {{ 'selected' if (u.account_type or 'member')=='member' else '' }}>Member</option>
+              <option value="test" {{ 'selected' if u.account_type=='test' else '' }}>Demo/Test</option>
+            </select>
+            <button class="small-btn" type="submit">Save</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ money(u.balance_cents) }}<small class="muted">{{ u.membership_level or 'Standard' }}</small></td>
+        <td>
+          {% if u.active %}
+          <span class="status-chip">ACTIVE</span>
+          {% else %}
+          <span class="status-chip">BLOCKED</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if u.role == 'customer' %}
+          <form method="post"
+            action="{{ url_for('customer_status', user_id=u.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            {% if u.active %}
+            <button type="submit" name="action" value="block" class="sell">BLOCK</button>
+            {% else %}
+            <button type="submit" name="action" value="unblock" class="buy">UNBLOCK</button>
+            {% endif %}
+          </form>
+
+          <form method="post" action="{{ url_for('customer_level', user_id=u.id) }}" class="level-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <select name="level" aria-label="Membership level">{% for lv in ['Standard','Silver','Gold','VIP','VIP Pro'] %}<option value="{{ lv }}" {{ 'selected' if (u.membership_level or 'Standard')==lv else '' }}>{{ lv }}</option>{% endfor %}</select>
+            <button class="buy" type="submit">Set level</button>
+          </form>
+          <form method="post"
+            action="{{ url_for('delete_customer', user_id=u.id) }}"
+            onsubmit="return confirm('Are you sure you want to delete this customer?')">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button type="submit" class="sell">DELETE</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</section>
+<section class="panel"><h2>Latest wallet ledger</h2>{% for x in ledger %}<div class="ledger-row"><span>{{ x.username }} · {{ x.kind }}<small>{{ x.note or '' }}</small></span><b class="{{ 'green' if x.amount_cents>=0 else 'red' }}">{{ money(x.amount_cents) }}</b></div>{% else %}<p class="muted">No ledger entries yet.</p>{% endfor %}</section>
+{% endblock %}

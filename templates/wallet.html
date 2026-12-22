@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% from "ui_icons.html" import icon %}{% block content %}
+<div class="wallet-heading"><div class="eyebrow">MEMBER ACCOUNT</div><h1>Wallet</h1><p class="muted">Virtual balance and customer service</p></div>
+<section class="wallet-total"><small>TOTAL VIRTUAL BALANCE</small><strong class="demo-balance">{{ money(u.balance_cents) }}</strong><span>Virtual funds only · no cash value</span></section>
+<div class="wallet-actions">
+  <a class="wallet-action" href="#deposit-form"><span>↧</span>Deposit</a>
+  <a class="wallet-action" href="#withdraw-form"><span>↥</span>Withdraw</a>
+  <a class="wallet-action" href="{{ url_for('kyc') }}"><span>▣</span>KYC</a>
+</div>
+{% if can_trade %}
+<section class="panel wallet-panel" id="deposit-form">
+  <div class="section-head"><div><h2>＋ Deposit funds</h2><p class="muted tiny">Choose a virtual transfer channel. No real payment is made.</p></div><span class="demo-pill">VIRTUAL ONLY</span></div>
+  <form method="post" action="{{ url_for('wallet_request') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="request_type" value="deposit">
+    <label>Amount (USD)</label><input type="number" name="amount" min="0.01" max="100000000" step="0.01" placeholder="100.00" required>
+    <label>Choose transfer channel</label>
+    <div class="channel-grid">
+      {% for ch in ['K Pay','KBZ','AYA','MM QR'] %}
+      <label class="channel-option"><input type="radio" name="channel" value="{{ ch }}" required><span><b>{{ ch }}</b><small>Customer Service transfer desk</small></span></label>
+      {% endfor %}
+    </div>
+    <button class="buy full" type="submit">Submit deposit request</button>
+  </form>
+</section>
+<section class="panel wallet-panel" id="withdraw-form">
+  <h2>− Withdraw funds</h2><p class="muted tiny">This is a virtual request only.</p>
+  <form method="post" action="{{ url_for('wallet_request') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="request_type" value="withdraw">
+    <label>Amount (USD)</label><input type="number" name="amount" min="0.01" max="100000000" step="0.01" placeholder="50.00" required>
+    <label>Choose channel</label><select name="channel" required><option value="">Select channel</option>{% for ch in ['K Pay','KBZ','AYA','MM QR'] %}<option value="{{ ch }}">{{ ch }}</option>{% endfor %}</select>
+    <button class="secondary full" type="submit">Submit withdrawal request</button>
+  </form>
+</section>
+{% else %}
+<section class="panel"><h2>Wallet requests locked</h2><p class="muted">KYC approval is required before wallet requests.</p><a class="primary button-link kyc-open-button" href="{{ url_for('kyc') }}">Open KYC</a></section>
+{% endif %}
+<section class="panel cg-chat-launch">
+  <a class="cg-chat-link" href="#wallet-chat"><span class="cg-chat-launch-icon">{{ icon('chat',24) }}</span><span><b>Customer Service</b><small>Paper-trading help · message support</small></span>{{ icon('arrow',20) }}</a>
+</section>
+<section class="cg-chat-screen" id="wallet-chat" aria-label="Customer service chat">
+  <div class="cg-chat-shell">
+    <header class="cg-chat-head"><a href="{{ url_for('wallet') }}" class="cg-chat-back" aria-label="Back to wallet">{{ icon('back',22) }}</a><div class="cg-chat-emblem">{{ icon('chat',25) }}</div><div><h2>Customer Service</h2><p>Paper-trading support</p></div></header>
+    <p class="cg-chat-safety">Demo support only. No real payments. Do not send passwords, bank details or identity documents.</p>
+    <div class="chat-log" id="customerChatLog" tabindex="0" aria-label="Messages">{% for m in messages %}<div class="chat-message {{ 'mine' if m.sender_id == u.id else 'theirs' }}"><b>{{ 'You' if m.sender_id == u.id else 'Owner Admin' }}</b>{% if m.body %}<p>{{ m.body }}</p>{% endif %}{% if m.attachment_file %}<a href="{{ url_for('chat_media', filename=m.attachment_file) }}" target="_blank" rel="noopener"><img class="chat-attachment" src="{{ url_for('chat_media', filename=m.attachment_file) }}" alt="Chat attachment"></a>{% endif %}<small class="cg-msg-time" data-epoch="{{ m.created_at|int }}">{{ m.created_at|int }}</small></div>{% else %}<div class="cg-chat-empty">{{ icon('chat',36) }}<b>No messages yet</b><p>Send a message if you need help with the paper-trading demo.</p></div>{% endfor %}</div>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('wallet_chat') }}" class="chat-compose chat-compose-media cg-chat-compose"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cg-chat-attach" for="chatImage" title="Attach image">{{ icon('attach',23) }}<span class="cg-sr">Attach image</span></label><input class="cg-sr" id="chatImage" type="file" name="image" accept="image/jpeg,image/png,image/webp"><input name="body" maxlength="1000" aria-label="Message" placeholder="Write a message…"><button class="cg-chat-send" type="submit" aria-label="Send message">{{ icon('send',22) }}</button><small class="cg-chat-file-note">JPG / PNG / WEBP · max 5 MB</small></form>
+  </div>
+</section>
+<section class="panel"><h2>Request history</h2>{% for r in wallet_requests %}<div class="ledger-row"><span>{{ r.request_type|title }} · {{ r.channel }}<small>Request #{{ r.id }} · {{ r.created_at|int }}{% if r.reviewer_note %} · {{ r.reviewer_note }}{% endif %}</small></span><b>{{ money(r.amount_cents) }} · {{ r.status|upper }}</b></div>{% else %}<p class="muted">No wallet requests yet.</p>{% endfor %}</section>
+<section class="panel"><h2>Wallet activity</h2>{% for x in ledger %}<div class="ledger-row"><span>{{ x.kind }}<small>{{ x.note or '' }}</small></span><b class="{{ 'green' if x.amount_cents>=0 else 'red' }}">{{ money(x.amount_cents) }}</b></div>{% else %}<p class="muted">No wallet activity yet.</p>{% endfor %}</section>
+{% endblock %}
+{% block scripts %}<script>
+(()=>{const log=document.getElementById('customerChatLog');const sync=()=>{const open=location.hash==='#wallet-chat';document.body.classList.toggle('cg-chat-open',open);if(open&&log)requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight;});};document.querySelectorAll('.cg-msg-time').forEach(el=>{const d=new Date(Number(el.dataset.epoch)*1000);if(!isNaN(d.getTime()))el.textContent=d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});});window.addEventListener('hashchange',sync);sync();})();
+</script>{% endblock %}

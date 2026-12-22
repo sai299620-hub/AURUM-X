@@ -1,0 +1,25 @@
+AURUM X — Compact Logo & Demo/Test Simulator Update
+
+21-12-2026 ပြင်ဆင်ချက်
+- User ပေးထားသော AURUM X reference logo ကို crop လုပ်ပြီး Dashboard, Login နှင့် About စာမျက်နှာများတွင် သုံးထားသည်။
+- Dashboard အလယ်ရှိ logo အရွယ်အစားကို လျှော့ပြီး reference ပုံနှင့် ကိုက်ညီအောင် ပြင်ထားသည်။
+- Admin Panel တွင် Demo Market Simulator (Rising / Sideways / Falling / Reset to baseline paper feed) ထည့်ထားသည်။
+- Customer accounts မှ account တစ်ခုချင်းစီကို Member သို့မဟုတ် Demo/Test အဖြစ် သတ်မှတ်နိုင်သည်။
+- Simulator သည် Demo/Test account များအတွက်သာ သက်ရောက်သည်။ Member account များ၏ baseline simulated price feed နှင့် trade settlement ကို မထိခိုက်ပါ။
+- Trade ဖွင့်ချိန်တွင် အသုံးပြုသော account pricing mode နှင့် scenario ကို trade record ထဲတွင် သိမ်းထားပြီး expiry အချိန်တွင် ထို feed အတိုင်း settle လုပ်သည်။
+- Gold & market trend TradingView chart ၏ black background ကို မပြောင်းထားပါ။
+
+အသုံးပြုရန်
+1. လက်ရှိ Project folder နှင့် data folder ကို backup လုပ်ပါ။
+2. ZIP ကို Extract All လုပ်ပြီး ထွက်လာသော COMEX_GOLD_READY folder ကို VS Code ဖြင့် ဖွင့်ပါ။
+3. လက်ရှိ virtual environment ထဲတွင် `py -m pip install -r requirements.txt` ကို run ပါ။
+4. Admin အသစ်ဖန်တီးရန် PowerShell မှ `$env:CREATE_ADMIN="1"` ဟု run ပြီး `py app.py` ဟု run ပါ။ Username နှင့် 6-digit PIN ထည့်ပါ။
+5. Admin ဖန်တီးပြီးပါက `Remove-Item Env:CREATE_ADMIN` ဟု run ပြီး `py app.py` ဖြင့် server ကို စတင်ပါ။
+6. Admin Panel > Customer accounts မှ စမ်းသပ်မည့် customer ကို Demo/Test သတ်မှတ်ပါ။
+7. Admin Panel > Demo Market Simulator မှ Rising / Sideways / Falling ကို ရွေးပါ။ Reset လုပ်ပါက baseline paper feed သို့ ပြန်သွားမည်။
+
+သတိပြုရန်
+- Member နှင့် Demo/Test account နှစ်မျိုးလုံးသည် paper-trading environment ဖြစ်သည်။ ဒီ build ၏ trade execution price များသည် synthetic simulated quote များဖြစ်ပြီး live exchange price မဟုတ်ပါ။
+- TradingView chart သည် display သီးသန့်ဖြစ်ပြီး trade settlement တွင် မသုံးပါ။
+- Demo/Test simulator သည် အနိုင်/အရှုံးကို တိုက်ရိုက်သတ်မှတ်ခြင်း မဟုတ်ဘဲ test account ၏ synthetic price movement ကိုသာ ပြောင်းလဲသည်။
+- `.venv`, `.env`, database နှင့် KYC upload များကို ZIP သို့မဟုတ် GitHub တွင် မထည့်ပါနှင့်။

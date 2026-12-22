@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block content %}
+<div class="hero"><div><div class="eyebrow">MEMBER TERMINAL</div><h1>Welcome, {{ u.username }}</h1><p class="muted">Your trading workspace</p><a href="{{ url_for('wallet') }}">Open Wallet →</a> · <a href="{{ url_for('me') }}">My Profile →</a></div><div class="status-chip">{{ 'KYC APPROVED' if can_trade and u.role!='admin' else ('ADMIN' if u.role=='admin' else 'KYC REQUIRED') }}</div></div>
+<div class="grid metrics"><section class="panel metric wide"><small>VIRTUAL WALLET BALANCE</small><strong class="demo-balance">{{ money(u.balance_cents) }}</strong><span class="muted">Virtual funds only · no cash value</span></section>
+<section class="panel metric"><small>ACCOUNT STATUS</small><strong class="small-strong">{{ 'Active' if u.active else 'Disabled' }}</strong><span class="muted">{{ 'Trading enabled' if can_trade else 'Trading locked' }}</span></section></div>
+{% if u.role != 'admin' %}
+<section class="panel">
+  <div class="section-head"><h2>Identity verification</h2>
+    {% if kyc and kyc.status == 'approved' %}<span class="status-chip" style="color:#16c79a">✓ KYC APPROVED</span>
+    {% elif kyc and kyc.status == 'pending' %}<span class="status-chip">KYC PENDING</span>
+    {% elif kyc and kyc.status == 'rejected' %}<span class="status-chip">KYC REJECTED</span>
+    {% else %}<span class="status-chip">NOT SUBMITTED</span>{% endif %}
+  </div>
+  {% if kyc and kyc.status == 'approved' %}
+    <p class="muted">Your identity verification has been approved by Owner Admin. Wallet requests and trading are enabled.</p>
+  {% elif kyc and kyc.status == 'pending' %}
+    <p class="muted">Your KYC has been submitted. Please wait for Owner Admin approval. Trading and wallet requests remain locked.</p>
+  {% elif kyc and kyc.status == 'rejected' %}
+    <p class="muted">KYC was rejected. Please open KYC to review the admin note and submit again.</p>
+  {% else %}
+    <p class="muted">Submit your KYC documents. Owner Admin approval is required before trading and wallet requests.</p>
+  {% endif %}
+  <a class="primary button-link kyc-open-button" href="{{ url_for('kyc') }}">Open KYC</a>
+</section>
+{% endif %}
+<section class="panel"><div class="section-head"><div><div class="eyebrow">MARKET OVERVIEW</div><h2>Live-style market chart</h2></div><span class="demo-pill">SIMULATED FEED</span></div>
+<div class="market-controls"><select id="symbol"><option value="XAUUSD">Gold · XAU/USD</option><option value="BTCUSD">Bitcoin · BTC/USD</option><option value="ETHUSD">Ethereum · ETH/USD</option><option value="WTI">WTI Oil</option></select><select id="tf"><option value="15">15 sec</option><option value="60" selected>1 min</option><option value="300">5 min</option></select><strong id="chartPrice">—</strong></div>
+<canvas id="chart" height="300"></canvas><div class="muted tiny" id="chartNote">Synthetic market prices update every 5 seconds. Not actual exchange prices.</div></section>
+<section class="panel"><div class="section-head"><h2>Recent positions</h2>{% if can_trade %}<a href="{{ url_for('trade') }}">Open trade →</a>{% endif %}</div>
+{% if trades %}<div class="table-wrap"><table><thead><tr><th>Market</th><th>Side</th><th>Qty</th><th>Entry</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for t in trades %}<tr><td>{{ t.symbol }}</td><td class="{{ 'green' if t.side=='BUY' else 'red' }}">{{ t.side }}</td><td>{{ '%.4f'|format(t.quantity) }}</td><td>{{ '%.2f'|format(t.entry_price) }}</td><td>{{ t.status }}</td><td>{% if t.status=='open' %}<form method="post" action="{{ url_for('close_trade',trade_id=t.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small-btn">Close</button></form>{% else %}{{ money(t.pnl_cents or 0) }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No trades yet.</p>{% endif %}</section>
+{% if ledger %}<section class="panel"><h2>Wallet activity</h2>{% for x in ledger %}<div class="ledger-row"><span>{{ x.kind }} <small>{{ x.note or '' }}</small></span><b class="{{ 'green' if x.amount_cents>=0 else 'red' }}">{{ money(x.amount_cents) }}</b></div>{% endfor %}</section>{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+const cv=document.getElementById('chart'),ctx=cv.getContext('2d');let candles=[];
+function draw(){let w=cv.clientWidth,h=300,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;ctx.scale(d,d);ctx.fillStyle='#080d14';ctx.fillRect(0,0,w,h);if(!candles.length)return;let lo=Math.min(...candles.map(x=>x.low)),hi=Math.max(...candles.map(x=>x.high)),span=Math.max(hi-lo,.01),pad=18,plotH=220,dx=(w-2*pad)/candles.length;for(let i=0;i<5;i++){let y=pad+i*plotH/4;ctx.strokeStyle='#1c2a38';ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke();ctx.fillStyle='#8293a5';ctx.font='10px sans-serif';ctx.fillText((hi-(hi-lo)*i/4).toFixed(2),w-65,y-4);}const Y=v=>pad+(hi-v)/span*plotH;candles.forEach((c,i)=>{let x=pad+i*dx+dx/2,up=c.close>=c.open;ctx.strokeStyle=up?'#16c79a':'#f05260';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,Y(c.high));ctx.lineTo(x,Y(c.low));ctx.stroke();let top=Math.min(Y(c.open),Y(c.close)),bh=Math.max(2,Math.abs(Y(c.open)-Y(c.close)));ctx.fillRect(x-dx*.28,top,Math.max(2,dx*.56),bh);});}
+async function update(){try{let r=await fetch('/api/market?symbol='+document.getElementById('symbol').value+'&tf='+document.getElementById('tf').value);let j=await r.json();candles=j.candles;document.getElementById('chartPrice').textContent=Number(j.price).toLocaleString(undefined,{minimumFractionDigits:2});document.getElementById('chartNote').textContent=j.feed+' · refreshed '+new Date().toLocaleTimeString();draw();}catch(e){document.getElementById('chartNote').textContent='Chart refresh failed.';}}
+document.getElementById('symbol').onchange=update;document.getElementById('tf').onchange=update;window.addEventListener('resize',draw);update();setInterval(update,5000);
+</script>{% endblock %}
