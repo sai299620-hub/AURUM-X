@@ -350,14 +350,35 @@ body:not(.day-mode){background:radial-gradient(ellipse at top,#282828,#101010 65
 .trade-activity{scroll-margin-top:80px}
 
 
-/* AURUM X header: scroll with the page; do not stick or stay fixed. */
-body.obsidian-theme .top {
-  position: static !important;
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
-  z-index: 4 !important;
-  width: auto;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+/* AURUM X shared header: keep the full brand / market ticker / paper label visible. */
+body.obsidian-theme .top{
+  position:sticky !important;
+  top:0 !important;
+  z-index:1000 !important;
+  isolation:isolate;
+  width:100%;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+body.obsidian-theme .flashes{
+  position:relative !important;
+  top:auto !important;
+  z-index:2 !important;
+}
+html{scroll-padding-top:90px}
+
+
+/* AJAX chat refinements */
+.chat-compose button:disabled{opacity:.55;cursor:wait}
+.chat-compose input[type=file]{max-width:190px}
+.chat-message{min-width:0}
+.chat-message img{cursor:zoom-in}
+.cg-chat-compose .cg-chat-send{display:grid;place-items:center;min-width:48px}
+.cg-chat-compose input[name=body]{flex:1 1 120px}
+@media(max-width:600px){
+ .admin-chat-thread .chat-compose-media{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .admin-chat-thread .chat-compose-media input[name=body]{grid-column:1/-1;width:100%}
+ .admin-chat-thread .chat-compose-media .image-pick{grid-column:1;min-width:0}
+ .admin-chat-thread .chat-compose-media button{grid-column:2}
+ .chat-message{max-width:94%}
 }
