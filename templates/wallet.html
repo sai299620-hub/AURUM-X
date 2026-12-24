@@ -40,13 +40,46 @@
   <div class="cg-chat-shell">
     <header class="cg-chat-head"><a href="{{ url_for('wallet') }}" class="cg-chat-back" aria-label="Back to wallet">{{ icon('back',22) }}</a><div class="cg-chat-emblem">{{ icon('chat',25) }}</div><div><h2>Customer Service</h2><p>Paper-trading support</p></div></header>
     <p class="cg-chat-safety">Demo support only. No real payments. Do not send passwords, bank details or identity documents.</p>
-    <div class="chat-log" id="customerChatLog" tabindex="0" aria-label="Messages">{% for m in messages %}<div class="chat-message {{ 'mine' if m.sender_id == u.id else 'theirs' }}"><b>{{ 'You' if m.sender_id == u.id else 'Owner Admin' }}</b>{% if m.body %}<p>{{ m.body }}</p>{% endif %}{% if m.attachment_file %}<a href="{{ url_for('chat_media', filename=m.attachment_file) }}" target="_blank" rel="noopener"><img class="chat-attachment" src="{{ url_for('chat_media', filename=m.attachment_file) }}" alt="Chat attachment"></a>{% endif %}<small class="cg-msg-time" data-epoch="{{ m.created_at|int }}">{{ m.created_at|int }}</small></div>{% else %}<div class="cg-chat-empty">{{ icon('chat',36) }}<b>No messages yet</b><p>Send a message if you need help with the paper-trading demo.</p></div>{% endfor %}</div>
-    <form method="post" enctype="multipart/form-data" action="{{ url_for('wallet_chat') }}" class="chat-compose chat-compose-media cg-chat-compose"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cg-chat-attach" for="chatImage" title="Attach image">{{ icon('attach',23) }}<span class="cg-sr">Attach image</span></label><input class="cg-sr" id="chatImage" type="file" name="image" accept="image/jpeg,image/png,image/webp"><input name="body" maxlength="1000" aria-label="Message" placeholder="Write a message…"><button class="cg-chat-send" type="submit" aria-label="Send message">{{ icon('send',22) }}</button><small class="cg-chat-file-note">JPG / PNG / WEBP · max 5 MB</small></form>
+    <div class="chat-log" id="customerChatLog" data-chat-log="customer" data-after="{{ messages[-1].id if messages else 0 }}" tabindex="0" aria-label="Messages">{% for m in messages %}<div class="chat-message {{ 'mine' if m.sender_id == u.id else 'theirs' }}"><b>{{ 'You' if m.sender_id == u.id else 'Owner Admin' }}</b>{% if m.body %}<p>{{ m.body }}</p>{% endif %}{% if m.attachment_file %}<a href="{{ url_for('chat_media', filename=m.attachment_file) }}" target="_blank" rel="noopener"><img class="chat-attachment" src="{{ url_for('chat_media', filename=m.attachment_file) }}" alt="Chat attachment"></a>{% endif %}<small class="cg-msg-time" data-epoch="{{ m.created_at|int }}">{{ m.created_at|int }}</small></div>{% else %}<div class="cg-chat-empty">{{ icon('chat',36) }}<b>No messages yet</b><p>Send a message if you need help with the paper-trading demo.</p></div>{% endfor %}</div>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('wallet_chat') }}" class="chat-compose chat-compose-media cg-chat-compose" data-chat-form="customer"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="cg-chat-attach" for="chatImage" title="Attach image">{{ icon('attach',23) }}<span class="cg-sr">Attach image</span></label><input class="cg-sr" id="chatImage" type="file" name="image" accept="image/jpeg,image/png,image/webp"><input name="body" maxlength="1000" aria-label="Message" placeholder="Write a message…"><button class="cg-chat-send" type="submit" aria-label="Send message">{{ icon('send',22) }}</button><small class="cg-chat-file-note">JPG / PNG / WEBP · max 5 MB</small></form>
   </div>
 </section>
 <section class="panel"><h2>Request history</h2>{% for r in wallet_requests %}<div class="ledger-row"><span>{{ r.request_type|title }} · {{ r.channel }}<small>Request #{{ r.id }} · {{ r.created_at|int }}{% if r.reviewer_note %} · {{ r.reviewer_note }}{% endif %}</small></span><b>{{ money(r.amount_cents) }} · {{ r.status|upper }}</b></div>{% else %}<p class="muted">No wallet requests yet.</p>{% endfor %}</section>
 <section class="panel"><h2>Wallet activity</h2>{% for x in ledger %}<div class="ledger-row"><span>{{ x.kind }}<small>{{ x.note or '' }}</small></span><b class="{{ 'green' if x.amount_cents>=0 else 'red' }}">{{ money(x.amount_cents) }}</b></div>{% else %}<p class="muted">No wallet activity yet.</p>{% endfor %}</section>
 {% endblock %}
 {% block scripts %}<script>
-(()=>{const log=document.getElementById('customerChatLog');const sync=()=>{const open=location.hash==='#wallet-chat';document.body.classList.toggle('cg-chat-open',open);if(open&&log)requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight;});};document.querySelectorAll('.cg-msg-time').forEach(el=>{const d=new Date(Number(el.dataset.epoch)*1000);if(!isNaN(d.getTime()))el.textContent=d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});});window.addEventListener('hashchange',sync);sync();})();
+(()=> {
+ const log=document.getElementById('customerChatLog');
+ const form=document.querySelector('[data-chat-form="customer"]');
+ if(!log||!form)return;
+ let after=Number(log.dataset.after||0), busy=false;
+ const fmt=t=>{const d=new Date(Number(t)*1000);return isNaN(d)?'':d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});};
+ document.querySelectorAll('.cg-msg-time').forEach(el=>el.textContent=fmt(el.dataset.epoch));
+ const scroll=()=>{log.scrollTop=log.scrollHeight;};
+ const append=m=>{
+   if(document.querySelector('[data-message-id="'+m.id+'"]'))return;
+   const empty=log.querySelector('.cg-chat-empty');if(empty)empty.remove();
+   const item=document.createElement('div');
+   item.className='chat-message '+(m.sender_role==='customer'?'mine':'theirs');
+   item.dataset.messageId=m.id;
+   const name=document.createElement('b');name.textContent=m.sender_role==='customer'?'You':'Owner Admin';item.append(name);
+   if(m.body){const p=document.createElement('p');p.textContent=m.body;item.append(p);}
+   if(m.attachment_url){const a=document.createElement('a');a.href=m.attachment_url;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.className='chat-attachment';img.src=m.attachment_url;img.alt='Chat attachment';a.append(img);item.append(a);}
+   const small=document.createElement('small');small.className='cg-msg-time';small.textContent=fmt(m.created_at);item.append(small);
+   log.append(item);after=Math.max(after,Number(m.id));
+ };
+ const poll=async()=>{if(busy)return;try{const r=await fetch('/api/chat/messages?after='+after,{cache:'no-store',headers:{'Accept':'application/json'}});if(!r.ok)return;const j=await r.json();j.messages.forEach(append);if(j.messages.length)scroll();}catch(e){}};
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();if(busy)return;
+   const body=form.querySelector('[name=body]'),file=form.querySelector('[name=image]'),send=form.querySelector('button[type=submit]');
+   if(!body.value.trim()&&!file.files.length)return;
+   if(file.files.length&&file.files[0].size>5*1024*1024){alert('ပုံအရွယ်အစား 5 MB ထက် မကျော်ရပါ။');return;}
+   busy=true;send.disabled=true;
+   try{const r=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'ပို့မရပါ။');body.value='';file.value='';await poll();}
+   catch(err){alert(err.message||'စာပို့ရာတွင် အမှားဖြစ်နေပါသည်။');}
+   finally{busy=false;send.disabled=false;}
+ });
+ const sync=()=>{const open=location.hash==='#wallet-chat';document.body.classList.toggle('cg-chat-open',open);if(open){scroll();poll();}};
+ window.addEventListener('hashchange',sync);sync();setInterval(poll,3000);
+})();
 </script>{% endblock %}

@@ -65,7 +65,7 @@
             <span class="status-chip">CUSTOMER</span>
         </div>
 
-        <div class="chat-log">
+        <div class="chat-log" data-admin-chat-log="{{ thread.customer_id }}" data-after="{{ chat_messages[thread.customer_id][0].id if chat_messages[thread.customer_id] else 0 }}">
             {% for m in chat_messages[thread.customer_id]|reverse %}
             <div class="chat-message {{ 'mine' if m.sender_role == 'admin' else '' }}">
                 <b>{{ m.sender_name }}</b>
@@ -79,7 +79,7 @@
 
         <form method="post" enctype="multipart/form-data"
               action="{{ url_for('admin_wallet_chat', user_id=thread.customer_id) }}"
-              class="chat-compose chat-compose-media">
+              class="chat-compose chat-compose-media" data-admin-chat-form="{{ thread.customer_id }}">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="text"
                    name="body"
@@ -163,4 +163,39 @@
   </div>
 </section>
 <section class="panel"><h2>Latest wallet ledger</h2>{% for x in ledger %}<div class="ledger-row"><span>{{ x.username }} · {{ x.kind }}<small>{{ x.note or '' }}</small></span><b class="{{ 'green' if x.amount_cents>=0 else 'red' }}">{{ money(x.amount_cents) }}</b></div>{% else %}<p class="muted">No ledger entries yet.</p>{% endfor %}</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(()=> {
+ const logs=[...document.querySelectorAll('[data-admin-chat-log]')];
+ const fmt=t=>{const d=new Date(Number(t)*1000);return isNaN(d)?'':d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});};
+ const states=logs.map(log=>({log,id:log.dataset.adminChatLog,after:Number(log.dataset.after||0),busy:false}));
+ const append=(s,m)=>{
+   if(s.log.querySelector('[data-message-id="'+m.id+'"]'))return;
+   const empty=s.log.querySelector('.muted');if(empty)empty.remove();
+   const item=document.createElement('div');item.className='chat-message '+(m.sender_role==='admin'?'mine':'theirs');item.dataset.messageId=m.id;
+   const name=document.createElement('b');name.textContent=m.sender_name|| (m.sender_role==='admin'?'Admin':'Customer');item.append(name);
+   if(m.body){const p=document.createElement('p');p.textContent=m.body;item.append(p);}
+   if(m.attachment_url){const a=document.createElement('a');a.href=m.attachment_url;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.className='chat-attachment';img.src=m.attachment_url;img.alt='Chat attachment';a.append(img);item.append(a);}
+   const small=document.createElement('small');small.textContent=fmt(m.created_at);item.append(small);
+   s.log.append(item);s.after=Math.max(s.after,Number(m.id));s.log.scrollTop=s.log.scrollHeight;
+ };
+ const poll=async s=>{if(s.busy)return;try{const r=await fetch('/api/chat/messages?user_id='+encodeURIComponent(s.id)+'&after='+s.after,{cache:'no-store',headers:{'Accept':'application/json'}});if(!r.ok)return;const j=await r.json();j.messages.forEach(m=>append(s,m));}catch(e){}};
+ states.forEach(s=>{
+   s.log.scrollTop=s.log.scrollHeight;
+   const form=document.querySelector('[data-admin-chat-form="'+s.id+'"]');if(!form)return;
+   form.addEventListener('submit',async e=>{
+     e.preventDefault();if(s.busy)return;
+     const body=form.querySelector('[name=body]'),file=form.querySelector('[name=image]'),send=form.querySelector('button[type=submit]');
+     if(!body.value.trim()&&!file.files.length)return;
+     if(file.files.length&&file.files[0].size>5*1024*1024){alert('Image must be 5 MB or smaller.');return;}
+     s.busy=true;send.disabled=true;
+     try{const r=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Message could not be sent.');body.value='';file.value='';await poll(s);}
+     catch(err){alert(err.message||'Message could not be sent.');}
+     finally{s.busy=false;send.disabled=false;}
+   });
+ });
+ if(states.length){const run=()=>states.forEach(poll);run();setInterval(run,3000);}
+})();
+</script>
 {% endblock %}
