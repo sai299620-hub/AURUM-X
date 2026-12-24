@@ -64,3 +64,21 @@ Browser: `http://127.0.0.1:5004`
 - `.env`, API keys, database, customer data နှင့် KYC files များကို GitHub သို့ မတင်ပါနှင့်။
 - Banking PIN / password ကို ဒီ demo platform တွင် ပြန်မသုံးပါနှင့်။
 - Public launch မတိုင်မီ PostgreSQL, data retention, privacy notice, abuse controls, secure admin provisioning နှင့် independent security review လိုအပ်သည်။
+
+
+## 6. Install AURUM X on phones and computers (PWA)
+
+This package includes a Progressive Web App manifest, the supplied AURUM X icon in
+192/512/180 pixel sizes, and a service worker that caches only static presentation
+assets. It deliberately does **not** cache login pages, member data, wallet actions,
+chat, or trading/API responses.
+
+- Deploy the site over HTTPS (required for service workers outside localhost).
+- iPhone/iPad: open the site in Safari → Share → Add to Home Screen.
+- Android: open in Chrome → Install app / Add to Home screen.
+- Desktop Chrome/Edge: open the site → use the Install icon in the address bar or
+  browser menu → Install AURUM X.
+
+The installed icon uses `static/aurum-x-icon.png`, the same AURUM X AX logo supplied
+with this project. Browser menus and wording vary by device and OS version.
+

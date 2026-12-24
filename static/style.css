@@ -348,3 +348,21 @@ body:not(.day-mode){background:radial-gradient(ellipse at top,#282828,#101010 65
 .trade-activity .record-result small{letter-spacing:0}
 .trade-activity .record-card small{overflow-wrap:anywhere}
 .trade-activity{scroll-margin-top:80px}
+
+
+/* AURUM X shared header: keep the full brand / market ticker / paper label visible. */
+body.obsidian-theme .top{
+  position:sticky !important;
+  top:0 !important;
+  z-index:1000 !important;
+  isolation:isolate;
+  width:100%;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+body.obsidian-theme .flashes{
+  position:relative !important;
+  top:auto !important;
+  z-index:2 !important;
+}
+html{scroll-padding-top:90px}

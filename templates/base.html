@@ -1,8 +1,8 @@
 {% from "ui_icons.html" import icon %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AURUM X · Paper Trading</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='aurum-x-icon.png') }}">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='aurum-x-icon.png') }}"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<title>AURUM X · Paper Trading</title><meta name="theme-color" content="#111315"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="AURUM X"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}"><link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='aurum-x-192.png') }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='aurum-x-180.png') }}"><link rel="icon" type="image/png" href="{{ url_for('static', filename='aurum-x-icon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='glass-ui.css', v='ax-receipt-20261222') }}">
 <style>
 /* The same-document filter reference is deliberate, including on Safari. */
@@ -42,4 +42,4 @@ if(document.getElementById('chatUnread')){pollChat();setInterval(pollChat,5000);
 async function tick(){try{for(const [s,id] of [['XAUUSD','topGold'],['BTCUSD','topBtc'],['ETHUSD','topEth']]){let r=await fetch('/api/market?symbol='+s+'&tf=60');if(r.ok){let j=await r.json();document.getElementById(id).textContent=Number(j.price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}}}catch(e){}}
 if(document.querySelector('.bottom-nav') && document.getElementById('topGold')){tick();setInterval(tick,5000);}
 document.querySelectorAll('.chat-compose-media').forEach(form=>{const f=form.querySelector('input[type=file]');const status=document.createElement('small');status.setAttribute('role','status');form.append(status);f.addEventListener('change',()=>{status.textContent=f.files.length?f.files[0].name:'';});form.addEventListener('submit',e=>{if(f.files.length && f.files[0].size>5*1024*1024){e.preventDefault();status.textContent='Maximum image size: 5 MB';}});});
-</script>{% block scripts %}{% endblock %}{% if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about','login','register'] %}<script src="{{ url_for('static', filename='crystal-motion.js') }}"></script>{% endif %}</body></html>
+</script><script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));}</script>{% block scripts %}{% endblock %}{% if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about','login','register'] %}<script src="{{ url_for('static', filename='crystal-motion.js') }}"></script>{% endif %}</body></html>

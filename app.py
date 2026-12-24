@@ -548,6 +548,14 @@ def save_chat_image(file, user_id):
     (UPLOAD_DIR / name).write_bytes(data)
     return name
 
+@app.get("/service-worker.js")
+def service_worker():
+    response = send_from_directory(app.root_path, "service-worker.js", mimetype="application/javascript")
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/healthz")
 def healthz():
     """Render health check endpoint; must return HTTP 200 without login."""
