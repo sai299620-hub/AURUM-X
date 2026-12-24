@@ -21,7 +21,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
-    MAX_CONTENT_LENGTH=8 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=10 * 1024 * 1024,
 )
 logging.basicConfig(level=logging.INFO)
 
@@ -734,8 +734,12 @@ def wallet_chat():
         with db() as c:
             c.execute("INSERT INTO wallet_messages(user_id,sender_id,body,created_at,attachment_file) VALUES(?,?,?,?,?)",
                       (u["id"], u["id"], body, int(time.time()), attachment))
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify({"ok": True, "message": "Message sent."})
         flash("Owner Admin ထံ ပို့ပြီးပါပြီ။", "success")
     except ValueError as e:
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify({"ok": False, "error": str(e)}), 400
         flash(str(e), "error")
     return redirect(url_for("wallet") + "#wallet-chat")
 
@@ -757,11 +761,72 @@ def admin_wallet_chat(user_id):
                       (int(time.time()), user_id, current_user()["id"]))
             c.execute("INSERT INTO wallet_messages(user_id,sender_id,body,created_at,attachment_file) VALUES(?,?,?,?,?)",
                       (user_id, current_user()["id"], body, int(time.time()), attachment))
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify({"ok": True, "message": "Reply sent."})
         flash("Customer ထံ စာပြန်ပြီးပါပြီ။", "success")
     except ValueError as e:
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify({"ok": False, "error": str(e)}), 400
         flash(str(e), "error")
     return redirect(url_for("admin") + "#wallet-chat")
 
+
+
+
+@app.get("/api/chat/messages")
+@login_required
+def chat_messages_api():
+    """Return the current user's chat, or one customer thread for an admin."""
+    u = current_user()
+    try:
+        after_id = max(0, int(request.args.get("after", "0")))
+    except (TypeError, ValueError):
+        after_id = 0
+
+    with db() as c:
+        if u["role"] == "admin":
+            try:
+                target_id = int(request.args.get("user_id", "0"))
+            except (TypeError, ValueError):
+                abort(400)
+            target = c.execute(
+                "SELECT id FROM users WHERE id=? AND role='customer'", (target_id,)
+            ).fetchone()
+            if not target:
+                abort(404)
+            rows = c.execute(
+                """SELECT m.id,m.user_id,m.sender_id,m.body,m.created_at,m.attachment_file,
+                          sender.username AS sender_name,sender.role AS sender_role
+                   FROM wallet_messages m JOIN users sender ON sender.id=m.sender_id
+                   WHERE m.user_id=? AND m.id>? ORDER BY m.id ASC LIMIT 100""",
+                (target_id, after_id)
+            ).fetchall()
+            c.execute(
+                "UPDATE wallet_messages SET read_at=? WHERE user_id=? AND sender_id!=? AND read_at IS NULL",
+                (int(time.time()), target_id, u["id"])
+            )
+        else:
+            rows = c.execute(
+                """SELECT m.id,m.user_id,m.sender_id,m.body,m.created_at,m.attachment_file,
+                          sender.username AS sender_name,sender.role AS sender_role
+                   FROM wallet_messages m JOIN users sender ON sender.id=m.sender_id
+                   WHERE m.user_id=? AND m.id>? ORDER BY m.id ASC LIMIT 100""",
+                (u["id"], after_id)
+            ).fetchall()
+            c.execute(
+                "UPDATE wallet_messages SET read_at=? WHERE user_id=? AND sender_id!=? AND read_at IS NULL",
+                (int(time.time()), u["id"], u["id"])
+            )
+
+    return jsonify({"messages": [{
+        "id": r["id"],
+        "sender_id": r["sender_id"],
+        "sender_name": r["sender_name"],
+        "sender_role": r["sender_role"],
+        "body": r["body"] or "",
+        "created_at": r["created_at"],
+        "attachment_url": url_for("chat_media", filename=r["attachment_file"]) if r["attachment_file"] else None
+    } for r in rows]})
 
 @app.get("/api/chat/unread")
 @login_required
