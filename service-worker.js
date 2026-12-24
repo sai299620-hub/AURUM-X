@@ -1,4 +1,4 @@
-const CACHE_NAME = "aurum-x-static-v1";
+const CACHE_NAME = "aurum-x-static-v2";
 const STATIC_PREFIX = "/static/";
 
 self.addEventListener("install", event => {

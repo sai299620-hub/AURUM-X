@@ -82,3 +82,12 @@ chat, or trading/API responses.
 The installed icon uses `static/aurum-x-icon.png`, the same AURUM X AX logo supplied
 with this project. Browser menus and wording vary by device and OS version.
 
+
+
+### PWA install button update
+
+The login/register screen now displays a phone-aware install helper:
+- Android browsers use the native install prompt when the browser provides it; otherwise the helper explains the browser-menu install path.
+- iPhone/iPad displays Safari's Share → Add to Home Screen instructions.
+- When the app is already installed, the install helper is hidden.
+The service-worker static cache version is bumped so browsers refresh the updated assets.

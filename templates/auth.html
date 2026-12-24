@@ -6,6 +6,8 @@
 <label>Username</label><input name="username" required minlength="3" maxlength="32" autocomplete="username" placeholder="Choose your username">
 <label>6-digit PIN</label><div class="pin-row"><input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="{{ 'new-password' if mode=='register' else 'current-password' }}" placeholder="••••••"><button type="button" class="ghost" onclick="togglePin()">Show</button></div>
 <button class="primary full">{{ 'Create account' if mode=='register' else 'Login' }}</button></form>
+<button id="installAppBtn" type="button" class="ghost full" hidden>Install AURUM X App</button>
+<p id="installAppHelp" class="muted" role="status" aria-live="polite"></p>
 <p class="muted">{% if mode=='register' %}Already registered? <a href="{{ url_for('login') }}">Login</a>{% else %}New customer? <a href="{{ url_for('register') }}">Create account</a>{% endif %}</p>
 {% if mode != 'register' %}
 <div class="auth-alternatives">
@@ -15,5 +17,58 @@
 </div>
 {% endif %}
 <p class="warning">Simulated environment only. Do not use a PIN you use for banking or other important accounts.</p>
-</section></div><script>function togglePin(){let x=document.getElementById('pin');x.type=x.type==='password'?'text':'password';}</script>
+</section></div>
+<script>
+function togglePin(){let x=document.getElementById('pin');x.type=x.type==='password'?'text':'password';}
+
+(() => {
+  const button = document.getElementById('installAppBtn');
+  const help = document.getElementById('installAppHelp');
+  if (!button || !help) return;
+
+  let installPrompt = null;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+
+  if (isIOS) {
+    button.hidden = false;
+    button.textContent = 'How to Install AURUM X';
+    help.textContent = 'iPhone/iPad: Open this page in Safari, tap Share, then choose “Add to Home Screen”.';
+    button.addEventListener('click', () => {
+      help.textContent = 'Safari အောက်ခြေရှိ Share ခလုတ်ကိုနှိပ်ပြီး “Add to Home Screen” ကိုရွေးပါ။ ပြီးလျှင် Add ကိုနှိပ်ပါ။';
+    });
+  } else if (isAndroid) {
+    button.hidden = false;
+    button.textContent = 'Install AURUM X App';
+    help.textContent = 'Chrome သို့မဟုတ် Edge မှ ဖွင့်ပါ။ Install ခလုတ်မပေါ်ပါက browser menu မှ “Install app” သို့မဟုတ် “Add to Home screen” ကိုရွေးပါ။';
+    button.addEventListener('click', async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        button.hidden = true;
+        return;
+      }
+      help.textContent = 'Chrome menu (⋮) ကိုနှိပ်ပြီး “Install app” သို့မဟုတ် “Add to Home screen” ကိုရွေးပါ။';
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    button.hidden = false;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    button.hidden = true;
+    help.textContent = 'AURUM X ကို Install လုပ်ပြီးပါပြီ။';
+  });
+})();
+</script>
 {% endblock %}
