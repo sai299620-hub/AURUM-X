@@ -39,7 +39,57 @@ body.obsidian-theme.day-mode :is(.ax-wordmark,.ax-dashboard-wordmark){filter:url
 async function pollChat(){try{const r=await fetch('/api/chat/unread',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const b=document.getElementById('chatUnread');if(b){b.textContent=j.unread;b.hidden=!j.unread;}if(j.unread && 'Notification' in window && Notification.permission==='granted'){const last=Number(sessionStorage.getItem('gtp-last-unread')||0);if(j.unread>last){new Notification('AURUM X',{body:'You have a new customer service message.'});}sessionStorage.setItem('gtp-last-unread',j.unread);}}catch(e){}}
 if(document.getElementById('chatUnread')){pollChat();setInterval(pollChat,5000);}
 
-async function tick(){try{for(const [s,id] of [['XAUUSD','topGold'],['BTCUSD','topBtc'],['ETHUSD','topEth']]){let r=await fetch('/api/market?symbol='+s+'&tf=60');if(r.ok){let j=await r.json();document.getElementById(id).textContent=Number(j.price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}}}catch(e){}}
-if(document.querySelector('.bottom-nav') && document.getElementById('topGold')){tick();setInterval(tick,5000);}
-document.querySelectorAll('.chat-compose-media').forEach(form=>{const f=form.querySelector('input[type=file]');const status=document.createElement('small');status.setAttribute('role','status');form.append(status);f.addEventListener('change',()=>{status.textContent=f.files.length?f.files[0].name:'';});form.addEventListener('submit',e=>{if(f.files.length && f.files[0].size>5*1024*1024){e.preventDefault();status.textContent='Maximum image size: 5 MB';}});});
+async function tick(){
+  const jobs=[['XAUUSD','topGold'],['BTCUSD','topBtc'],['ETHUSD','topEth']];
+  await Promise.all(jobs.map(async ([symbol,id])=>{
+    try{
+      const r=await fetch('/api/market?symbol='+symbol+'&tf=60',{cache:'no-store'});
+      if(!r.ok)return;
+      const j=await r.json();const el=document.getElementById(id);
+      if(el)el.textContent=Number(j.price).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+    }catch(e){}
+  }));
+}
+if(document.querySelector('.bottom-nav') && document.getElementById('topGold')){tick();setInterval(tick,15000);}
+
+document.querySelectorAll('.chat-compose-media').forEach(form=>{
+  const file=form.querySelector('input[type=file]');
+  const status=form.querySelector('[role=status]')||form.appendChild(document.createElement('small'));
+  status.setAttribute('role','status');
+  if(file)file.addEventListener('change',()=>{
+    const f=file.files[0];status.textContent=f?(f.name+' · '+(f.size/1024/1024).toFixed(2)+' MB'):'';
+    if(f&&f.size>5*1024*1024){status.textContent='ပုံဖိုင် 5 MB ထက် မကျော်ရပါ။';file.value='';}
+  });
+  form.addEventListener('submit',async e=>{
+    const f=file&&file.files[0];
+    if(f&&f.size>5*1024*1024){e.preventDefault();status.textContent='Maximum image size: 5 MB';return;}
+    if(!form.action.includes('/wallet/chat')&&!form.action.includes('/admin/wallet-chat/'))return;
+    e.preventDefault();
+    const submit=form.querySelector('button[type=submit],button:not([type])');
+    if(submit){submit.disabled=true;submit.setAttribute('aria-busy','true');}
+    status.textContent='Sending…';
+    try{
+      const response=await fetch(form.action,{method:'POST',body:new FormData(form),
+        headers:{'X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'Message could not be sent.');
+      const log=form.closest('.cg-chat-shell')?.querySelector('.chat-log')||form.closest('.admin-chat-thread')?.querySelector('.chat-log');
+      if(log){
+        const item=document.createElement('div');item.className='chat-message mine';
+        const who=document.createElement('b');who.textContent=data.message.sender;item.append(who);
+        if(data.message.body){const p=document.createElement('p');p.textContent=data.message.body;item.append(p);}
+        if(data.message.attachment_url){const a=document.createElement('a');a.href=data.message.attachment_url;a.target='_blank';a.rel='noopener';
+          const img=document.createElement('img');img.className='chat-attachment';img.src=data.message.attachment_url;
+          img.alt='Chat attachment';img.loading='lazy';img.decoding='async';a.append(img);item.append(a);}
+        const time=document.createElement('small');time.className='cg-msg-time';
+        time.textContent=new Date(data.message.created_at*1000).toLocaleString();item.append(time);
+        log.append(item);log.scrollTop=log.scrollHeight;
+      }
+      const body=form.querySelector('input[name=body]');if(body)body.value='';
+      if(file)file.value='';status.textContent='Sent';
+    }catch(err){status.textContent=err.message||'Network error. Please try again.';}
+    finally{if(submit){submit.disabled=false;submit.removeAttribute('aria-busy');}}
+  });
+});
+
 </script><script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));}</script>{% block scripts %}{% endblock %}{% if request.endpoint in ['dashboard','trade','wallet','me','record','admin','kyc','about','login','register'] %}<script src="{{ url_for('static', filename='crystal-motion.js') }}"></script>{% endif %}</body></html>
