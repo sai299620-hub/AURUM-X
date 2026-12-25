@@ -368,17 +368,45 @@ body.obsidian-theme .flashes{
 html{scroll-padding-top:90px}
 
 
-/* AJAX chat refinements */
-.chat-compose button:disabled{opacity:.55;cursor:wait}
-.chat-compose input[type=file]{max-width:190px}
+/* AURUM X mobile stability and performance patch */
+:root{--bg:#171313;--panel:#2b2020;--panel2:#342727;--line:#705b50;
+ --gold:#e5bd78;--muted:#c2b3aa;--green:#65c99a;--red:#e58b94;color-scheme:dark}
+html{overflow-x:hidden;scroll-behavior:auto;scrollbar-gutter:stable}
+body{min-width:0;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none;
+ -webkit-text-size-adjust:100%;touch-action:pan-y}
+body.obsidian-theme .top{position:relative!important;top:auto!important;z-index:10!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.flashes{position:relative!important;top:auto!important}
+main{width:100%;min-width:0}
+.panel,.wallet-panel,.cg-chat-shell{min-width:0}
+.bottom-nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.bottom-nav a{touch-action:manipulation;transition:background .12s ease}
+button,a,input,label,select{touch-action:manipulation}
+button:disabled{opacity:.65;cursor:wait}
+.chat-log{overscroll-behavior:contain;scroll-behavior:auto}
+.chat-attachment{max-width:100%;height:auto;object-fit:contain;background:#241b1b;
+ image-orientation:from-image;content-visibility:auto}
 .chat-message{min-width:0}
-.chat-message img{cursor:zoom-in}
-.cg-chat-compose .cg-chat-send{display:grid;place-items:center;min-width:48px}
-.cg-chat-compose input[name=body]{flex:1 1 120px}
-@media(max-width:600px){
- .admin-chat-thread .chat-compose-media{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
- .admin-chat-thread .chat-compose-media input[name=body]{grid-column:1/-1;width:100%}
- .admin-chat-thread .chat-compose-media .image-pick{grid-column:1;min-width:0}
- .admin-chat-thread .chat-compose-media button{grid-column:2}
- .chat-message{max-width:94%}
+.chat-compose-media [role=status]{flex-basis:100%;font-size:12px;min-height:16px}
+.sample-track,.review-card{animation:none!important}
+.shop-card,.shop-chip{transition:none!important}
+@media(max-width:700px){
+ .top{position:relative!important;display:flex;flex-wrap:wrap;padding:10px 12px;gap:8px}
+ .ticker{order:3;flex:1 1 100%;justify-content:space-between;gap:8px}
+ .topright{margin-left:auto}
+ .topright .demo-pill{font-size:9px}
+ .panel{margin:12px 0;padding:14px}
+ main{margin-top:10px;padding-left:10px;padding-right:10px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;padding-left:8px;padding-right:8px;
+  background:rgba(35,27,27,.97);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .bottom-nav a{min-height:52px}
+ .chat-log{max-height:52dvh;min-height:180px}
+ .chat-compose-media{gap:7px}
+ .chat-compose-media input[name=body]{flex:1 1 100%;min-height:46px}
+ .cg-chat-compose .cg-chat-attach{min-width:48px;justify-content:center}
+ .chat-attachment{max-height:45vh}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+ scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
